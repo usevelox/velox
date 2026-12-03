@@ -138,6 +138,7 @@ Options are independent: any combination can be on, and each can be switched off
 - 2026-12-03 (later): **Gmail is the default email adapter.** Mohamed's instance runs both schedule polling and Gmail forwarding. Schedule lets the user choose interval or cron and can be stopped independently; the email option keeps working on its own.
 - 2026-12-03 (repo): Source lives in a private GitHub repository under the owner's personal account, with a repo-local commit identity so no work address appears in history. `PLAN.md` is excluded from the repo because it references the owner's employer project; this folder's rule stays: generic only.
 - 2026-12-03 (install): Distribution is a Claude Code plugin marketplace in the same repository, so install is one command on every OS; cloning is for contributors only. The repository stays private until the owner decides to open it; opening it does not let anyone push, only propose pull requests, and the MIT licence governs reuse.
+- 2026-12-03 (agents): Considered making Flux work with any coding agent. The skill format is an open standard and Codex, Cursor and Gemini CLI all have pre-tool hooks, so the core is portable, but each agent needs its own adapter for hook registration, install, headless runs and notifications. Decision: **Claude Code only for now**; keep the core free of Claude-specific assumptions where that costs nothing, so adapters can come later.
 
 ## Trying the current slice
 
