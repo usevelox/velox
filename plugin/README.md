@@ -11,7 +11,13 @@ no secrets in the plugin. See the project README one level up for the full desig
 - `scripts/detect.js`, `scripts/check-config.js` — stack detection and config check used by the skills.
 - `lib/` — shared config loader and the pure policy function; `tests/` — `node --test` (from the plugin folder).
 
-## Try it locally
+## Install
+```bash
+claude plugin install flux --marketplace Muhamed-Sameh/flux
+```
+or `/plugin install flux --marketplace Muhamed-Sameh/flux` inside a session. Needs Node.js 18+ on the PATH.
+
+## Try it locally without installing
 ```bash
 claude --plugin-dir /path/to/flux/plugin
 ```

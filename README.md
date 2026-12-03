@@ -25,6 +25,33 @@ all of that is per-project configuration.
 - Built generic from day one so a friend can install it and point it at their own project.
 - A hosted/SaaS form is a later decision, taken after two real projects have run through it.
 
+## Install
+
+Requirements on the machine, Mac, Windows or Linux: Claude Code 2.1.292 or later, and Node.js 18 or later
+on the PATH (the policy hook is a small Node script). One command in a terminal or PowerShell:
+
+```bash
+claude plugin install flux --marketplace Muhamed-Sameh/flux
+```
+
+or, inside a Claude Code session, `/plugin install flux --marketplace Muhamed-Sameh/flux`. On older
+Claude Code versions use the two-step form: `claude plugin marketplace add Muhamed-Sameh/flux`, then
+`claude plugin install flux@flux`. Then open Claude Code in any project folder and run `/flux:setup`
+once; the `/flux:*` commands are available in every project from then on.
+
+Updates: `claude plugin update flux@flux`, or turn on auto-update for the `flux` marketplace under
+`/plugin` > Marketplaces. The installer only pulls a new copy when the plugin version changes, so each
+release bumps `plugin/.claude-plugin/plugin.json`.
+
+Access: while the repository is private, the installing machine needs git access to it (a GitHub
+account with access, through the `gh` credential helper or SSH). Once the repository is public, the
+same command works for anyone. Installing gives people the working plugin; cloning the repository is
+only for reading or changing its code.
+
+Developing Flux itself: `claude --plugin-dir ./plugin` loads the checkout for one session without
+installing; `claude plugin marketplace add ./ && claude plugin install flux@flux` installs from the
+local checkout.
+
 ## The cycle (one task, start to finish)
 
 | # | Stage | What happens | Human gate? |
@@ -79,6 +106,7 @@ Options are independent: any combination can be on, and each can be switched off
 | Feature | Status | Notes |
 |---|---|---|
 | Plugin skeleton (`plugin/`), installable with `claude --plugin-dir` | **done** | manifest, hooks, skills, scripts, tests; `claude plugin validate` passes |
+| One-command install via plugin marketplace (`.claude-plugin/marketplace.json`) | **done, tested locally** | `claude plugin install flux --marketplace Muhamed-Sameh/flux`; install from the local checkout verified on 2026-12-03, from GitHub not yet (repo is private) |
 | Git policy hook (deny outside policy, ask before commit) | **done, verified live** | 36 unit tests, the hook fed with real events, and `dev/live-test.sh` in real headless sessions on 2026-12-03: a feature-branch push landed (control), a push to the protected base was refused with the Flux reason and the remote ref did not move |
 | Secrets-path hook | **done** | same hook; denies staging paths matching `secrets.paths`, incl. `add -A` / `commit -a` |
 | Per-project config (`flux.json`) + `/flux:setup` | **done, untested interactively** | loader with defaults + validation; setup skill interviews with choices; secrets by reference only |
@@ -109,6 +137,7 @@ Options are independent: any combination can be on, and each can be switched off
 - 2026-12-03 (docs check): the policy hook matches `Bash|PowerShell`, because Windows sessions without Git Bash route shell commands through a PowerShell tool with the same `tool_input.command` field. `${CLAUDE_PLUGIN_ROOT}` is substituted in plugin skill text, which the setup and study skills rely on; it is not promised as an environment variable for Bash commands.
 - 2026-12-03 (later): **Gmail is the default email adapter.** Mohamed's instance runs both schedule polling and Gmail forwarding. Schedule lets the user choose interval or cron and can be stopped independently; the email option keeps working on its own.
 - 2026-12-03 (repo): Source lives in a private GitHub repository under the owner's personal account, with a repo-local commit identity so no work address appears in history. `PLAN.md` is excluded from the repo because it references the owner's employer project; this folder's rule stays: generic only.
+- 2026-12-03 (install): Distribution is a Claude Code plugin marketplace in the same repository, so install is one command on every OS; cloning is for contributors only. The repository stays private until the owner decides to open it; opening it does not let anyone push, only propose pull requests, and the MIT licence governs reuse.
 
 ## Trying the current slice
 
