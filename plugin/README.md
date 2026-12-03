@@ -1,0 +1,23 @@
+# Flux plugin
+
+Runs a developer task from ticket to pull request, with human gates, an enforced git policy and
+no secrets in the plugin. See the project README one level up for the full design.
+
+## This slice (v0.1)
+- `skills/setup` — `/flux:setup` writes `flux.json` for a project folder (repos, verbs, git policy, secret refs).
+- `skills/study` — `/flux:study <ticket>` restates the task and lists questions; writes `.flux/tasks/<id>/study.md`.
+- `hooks/git-guard.js` — PreToolUse hook on Bash: denies git commands outside the project's policy,
+  denies staging secret paths, asks before each commit when configured. Inert where no `flux.json` exists.
+- `scripts/detect.js`, `scripts/check-config.js` — stack detection and config check used by the skills.
+- `lib/` — shared config loader and the pure policy function; `tests/` — `node --test` (from the plugin folder).
+
+## Try it locally
+```bash
+claude --plugin-dir /path/to/flux/plugin
+```
+Then `/flux:setup` in a project folder, and `/flux:study "<ticket text>"`.
+
+## Known gaps of the git guard
+It classifies command strings. It cannot see inside scripts, `bash -c "..."`, aliases, or git
+invoked by other tools. It is a strong guard rail for the agent's own shell commands, not a
+server-side branch protection; keep both.

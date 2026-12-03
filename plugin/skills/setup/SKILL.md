@@ -1,0 +1,62 @@
+---
+name: setup
+description: Set up Flux for the current project folder. Creates flux.json (repos, build/test/lint/run verbs, git policy, secret references, ticket source, detection options). User-invoked only.
+disable-model-invocation: true
+argument-hint: "[project folder, default: current directory]"
+---
+
+# /flux:setup — configure Flux for a project
+
+You are configuring Flux for one project folder. A project folder may contain one git repo or
+several side by side. Nothing from any company, stack or ticket system is assumed: everything
+below is asked or detected, then confirmed by the user.
+
+## Hard rules
+- **Never read, print or store a secret value.** Config stores only *where* a secret lives:
+  an environment variable name, a file path, or a keychain item name.
+- Do not change git state, do not create branches, do not commit.
+- Ask with choices and a recommendation; the user decides.
+
+## Steps
+1. Resolve the project folder: the argument, else the current working directory. If a
+   `flux.json` already exists there, say so, show the summary from step 6 and ask whether to
+   edit it or stop.
+2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/detect.js" "<project folder>"` and read the JSON:
+   repos found, stack and proposed verbs per repo, git remote and branches, base-branch guess,
+   secret-looking paths seen.
+3. Confirm with the user, in **one batch** of questions, each with choices and your
+   recommendation first:
+   - Project name.
+   - Repos to include and, for each, the four verbs (build, test, lint, run). Show the detected
+     commands; the user corrects any. A verb may be `null` if the repo has none.
+   - Git policy: mode (`pr` = feature branch + pull request, `branch-only` = push feature branch,
+     no PR, `local-only` = commit locally, never push, `patch` = produce a patch file, never
+     touch the remote), base branch, protected branches, branch name pattern.
+   - Commit: message format, whether AI attribution lines are allowed, whether every commit
+     needs the user's approval (recommend yes).
+   - Secret paths (globs the agent must never stage) and secret references the project will
+     need (name + where it lives). Explain that values are never written here.
+   - Ticket source for now (`manual` = the user pastes the ticket; adapters come later) and
+     detection options (`manual`, `schedule`, `email`, `webhook`).
+4. Write `flux.json` in the project folder with this shape (omit nothing the user answered;
+   defaults fill the rest):
+   ```json
+   {
+     "version": 1,
+     "project": { "name": "..." },
+     "repos": [ { "name": "...", "path": "...", "verbs": { "build": "...", "test": "...", "lint": "...", "run": "..." } } ],
+     "git": { "mode": "pr", "base": "...", "protected": ["main", "master", "..."], "branchPattern": "feat/{id}-{slug}",
+              "commit": { "format": "{type}({scope}): {desc} [#{id}]", "aiAttribution": false, "needsApproval": true } },
+     "secrets": { "paths": ["**/.env", "**/.env.*", ".secrets/**"], "refs": { "EXAMPLE_TOKEN": { "env": "EXAMPLE_TOKEN" } } },
+     "tickets": { "source": "manual" },
+     "detection": { "options": ["manual"] },
+     "report": { "featuresDir": "features", "diagrams": true }
+   }
+   ```
+5. If the project folder is itself a git repo, ask whether `flux.json` should be committed
+   (shared with the team) or added to `.gitignore` (personal). Do not do either yourself.
+6. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js" "<project folder>"` and show its
+   output. Fix anything it reports.
+7. Tell the user, in three lines, what is now enforced: which git commands the policy hook will
+   refuse in this folder, that every commit will ask for approval (if chosen), and that secret
+   paths cannot be staged.

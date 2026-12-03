@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+'use strict';
+// Loads and validates the flux.json above a directory; prints a human summary. Exit 1 on problems.
+const path = require('path');
+const fs = require('fs');
+const { findConfig, ConfigError } = require('../lib/config');
+const start = path.resolve(process.argv[2] || '.');
+let found;
+try { found = findConfig(start); } catch (e) { console.error(e instanceof ConfigError ? e.message : e.stack); process.exit(1); }
+if (!found) { console.error(`No flux.json found at or above ${start}. Run /flux:setup in the project folder.`); process.exit(1); }
+const c = found.config;
+const lines = [
+  `Flux config: ${found.file}`,
+  `Project: ${c.project.name || path.basename(found.dir)}`,
+  `Git: mode=${c.git.mode} base=${c.git.base} protected=[${c.git.protected.join(', ')}] branches=${c.git.branchPattern}`,
+  `Commit: format="${c.git.commit.format}" aiAttribution=${c.git.commit.aiAttribution} needsApproval=${c.git.commit.needsApproval}`,
+  `Secrets paths: ${c.secrets.paths.join(', ')}`,
+  `Secret refs: ${Object.keys(c.secrets.refs).length ? Object.entries(c.secrets.refs).map(([k, v]) => `${k} -> ${v.env ? 'env:' + v.env : v.file ? 'file:' + v.file : 'keychain:' + v.keychain}`).join(', ') : 'none'}`,
+  `Tickets: ${c.tickets.source}   Detection: ${c.detection.options.join(', ')}`,
+  'Repos:',
+];
+const warn = [];
+for (const r of c.repos) {
+  const abs = path.resolve(found.dir, r.path);
+  if (!fs.existsSync(abs)) warn.push(`repo path missing: ${r.path}`);
+  const v = r.verbs || {};
+  lines.push(`  - ${r.name || r.path} (${r.path})  build: ${v.build || '-'} | test: ${v.test || '-'} | lint: ${v.lint || '-'} | run: ${v.run || '-'}`);
+}
+if (!c.repos.length) warn.push('no repos configured');
+console.log(lines.join('\n'));
+if (warn.length) { console.log('Warnings:\n- ' + warn.join('\n- ')); }

@@ -1,0 +1,89 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { evaluate } = require('../lib/policy');
+const { DEFAULTS, merge, ConfigError } = require('../lib/config');
+
+const ROOT = '/proj';
+function ctx(over = {}, state = {}) {
+  const config = merge(DEFAULTS, over);
+  return {
+    cwd: state.cwd || `${ROOT}/backend`,
+    findConfig: () => (state.noConfig ? null : state.broken ? (() => { throw new ConfigError('bad json'); })() : { dir: ROOT, file: `${ROOT}/flux.json`, config }),
+    currentBranch: () => (state.branch === undefined ? 'feat/12-thing' : state.branch),
+    changedFiles: () => state.changed || [],
+  };
+}
+const PR = { git: { mode: 'pr', base: 'develop', protected: ['main', 'master', 'develop'] } };
+const d = (cmd, c) => evaluate(cmd, c).decision;
+
+test('non-git commands are allowed untouched', () => assert.equal(d('ls -la && npm test', ctx(PR)), 'allow'));
+test('no flux.json: inert', () => assert.equal(d('git push origin main', ctx(PR, { noConfig: true })), 'allow'));
+test('broken config denies writes but not reads', () => {
+  assert.equal(d('git push origin feat/x', ctx(PR, { broken: true })), 'deny');
+  assert.equal(d('git status', ctx(PR, { broken: true })), 'allow');
+});
+test('push feature branch allowed', () => assert.equal(d('git push -u origin feat/12-thing', ctx(PR)), 'allow'));
+test('push to protected denied', () => assert.equal(d('git push origin develop', ctx(PR)), 'deny'));
+test('push HEAD:main denied', () => assert.equal(d('git push origin HEAD:main', ctx(PR)), 'deny'));
+test('push +force to protected denied', () => assert.equal(d('git push origin +feat/x:master', ctx(PR)), 'deny'));
+test('push refs/heads form denied', () => assert.equal(d('git push origin feat/x:refs/heads/develop', ctx(PR)), 'deny'));
+test('bare push on protected denied, on feature allowed', () => {
+  assert.equal(d('git push', ctx(PR, { branch: 'develop' })), 'deny');
+  assert.equal(d('git push', ctx(PR)), 'allow');
+});
+test('bare push with unknown branch denied', () => assert.equal(d('git push', ctx(PR, { branch: null })), 'deny'));
+test('push --all denied', () => assert.equal(d('git push --all origin', ctx(PR)), 'deny'));
+test('delete protected denied', () => assert.equal(d('git push origin --delete develop', ctx(PR)), 'deny'));
+test('push tags allowed', () => assert.equal(d('git push origin refs/tags/v1', ctx(PR)), 'allow'));
+test('dry-run push allowed', () => assert.equal(d('git push --dry-run origin develop', ctx(PR)), 'allow'));
+test('local-only mode denies every push', () => assert.equal(d('git push origin feat/x', ctx({ git: { mode: 'local-only' } })), 'deny'));
+test('patch mode denies every push', () => assert.equal(d('git push origin feat/x', ctx({ git: { mode: 'patch' } })), 'deny'));
+test('chained cd then push is evaluated', () => assert.equal(d('cd ../frontend && git push origin main', ctx(PR)), 'deny'));
+test('git -C form is evaluated', () => assert.equal(d('git -C ../frontend push origin HEAD:develop', ctx(PR)), 'deny'));
+test('commit on protected branch denied', () => assert.equal(d('git commit -m "x"', ctx(PR, { branch: 'develop' })), 'deny'));
+test('commit on feature branch asks (needsApproval)', () => assert.equal(d('git commit -m "feat(x): y"', ctx(PR)), 'ask'));
+test('commit without approval requirement allowed', () =>
+  assert.equal(d('git commit -m "x"', ctx({ ...PR, git: { ...PR.git, commit: { needsApproval: false } } })), 'allow'));
+test('commit with AI trailer denied', () => {
+  assert.equal(d('git commit -m "feat: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>"', ctx(PR)), 'deny');
+  assert.equal(d('git commit -m "feat: x" --trailer "Co-authored-by: Claude Code"', ctx(PR)), 'deny');
+  assert.equal(d("git commit -m 'Generated with Claude Code'", ctx(PR)), 'deny');
+});
+test('AI trailer allowed when project permits it', () =>
+  assert.equal(d('git commit -m "x\n\nCo-Authored-By: Claude"', ctx({ ...PR, git: { ...PR.git, commit: { aiAttribution: true, needsApproval: false } } })), 'allow'));
+test('add of a secret file denied', () => {
+  assert.equal(d('git add .env', ctx(PR)), 'deny');
+  assert.equal(d('git add ../.secrets/portal.txt', ctx(PR)), 'deny');
+  assert.equal(d('git add src/app.js', ctx(PR)), 'allow');
+});
+test('add -A with a changed secret denied', () => {
+  assert.equal(d('git add -A', ctx(PR, { changed: [`${ROOT}/backend/.env.local`] })), 'deny');
+  assert.equal(d('git add .', ctx(PR, { changed: [`${ROOT}/backend/src/a.js`] })), 'allow');
+});
+test('commit -a with a changed secret denied', () =>
+  assert.equal(d('git commit -am "x"', ctx(PR, { changed: [`${ROOT}/backend/.env`] })), 'deny'));
+test('merge on protected denied, on feature allowed', () => {
+  assert.equal(d('git merge feat/x', ctx(PR, { branch: 'develop' })), 'deny');
+  assert.equal(d('git merge develop', ctx(PR)), 'allow');
+});
+test('pull on protected is allowed', () => assert.equal(d('git pull', ctx(PR, { branch: 'develop' })), 'allow'));
+test('branch -D protected denied', () => assert.equal(d('git branch -D develop', ctx(PR)), 'deny'));
+test('reads are allowed', () => assert.equal(d('git status && git log --oneline -5 && git diff', ctx(PR, { branch: 'develop' })), 'allow'));
+test('quoted segment separators do not split', () => assert.equal(d('git commit -m "a && b"', ctx(PR)), 'ask'));
+
+test('commit -n (--no-verify) is not a dry run', () => assert.equal(d('git commit -n -m "x"', ctx(PR, { branch: 'develop' })), 'deny'));
+test('subshell push to protected denied', () => assert.equal(d('(cd ../web && git push origin main)', ctx(PR)), 'deny'));
+test('git after then/time/env/command is seen', () => {
+  assert.equal(d('if true; then git push origin develop; fi', ctx(PR)), 'deny');
+  assert.equal(d('time git push origin develop', ctx(PR)), 'deny');
+  assert.equal(d('env GIT_TRACE=1 git push origin develop', ctx(PR)), 'deny');
+  assert.equal(d('command git push origin develop', ctx(PR)), 'deny');
+});
+test('trailer inside a heredoc is caught', () =>
+  assert.equal(d('git commit -F - <<EOF\nfeat: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF', ctx(PR)), 'deny'));
+test('secrets match when root is a symlink (realpath)', () => {
+  const c = ctx(PR, { changed: ['/real/proj/backend/.env.local'] });
+  c.realpath = p => p.replace(/^\/proj/, '/real/proj');
+  assert.equal(d('git add -A', c), 'deny');
+});

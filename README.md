@@ -1,0 +1,130 @@
+# Flux — what this project is (read this first)
+
+> This file is the single source of truth for what we are building. Any AI agent or human opening
+> this folder reads this file first. When a feature is added, changed or dropped, this file is
+> updated in the same change. `PLAN.md` is the first-draft discussion from 2026-12-02; where the
+> two disagree, this file wins.
+>
+> Project name: **Flux** (chosen 2026-12-03): work flows from ticket to pull request without being pushed by hand. Slash command prefix: `/flux`.
+
+## In one paragraph
+
+Flux is a Claude Code **plugin** that takes a developer's task from the ticket to a reviewed pull request,
+with the developer approving at the points they choose. You install it with one command on any
+machine, open Claude Code in any project, run a setup command once, and from then on a slash
+command runs the whole cycle for the next ticket: read the ticket, understand it, ask the questions
+that matter, plan, implement, run the project's own tests and pipeline, ship it the way the
+organisation allows, and write a human-readable record of what changed and how to test it. The
+developer can watch, approve and answer from the terminal, a dashboard on their machine, or their
+phone (Telegram first). It knows nothing about any one company, stack, ticket system or git host;
+all of that is per-project configuration.
+
+## Who it is for
+
+- Version 1: Mohamed alone, on his Mac, for his day job and future freelance work.
+- Built generic from day one so a friend can install it and point it at their own project.
+- A hosted/SaaS form is a later decision, taken after two real projects have run through it.
+
+## The cycle (one task, start to finish)
+
+| # | Stage | What happens | Human gate? |
+|---|---|---|---|
+| 1 | **Detect** | A new ticket is noticed through whichever detection options the user turned on (see Detection below): webhook, schedule, email, or manual | no |
+| 2 | **Select** | Pick the ticket to work on by the project's priority rules (status, due date, priority) and mark it in progress in the ticket system | configurable |
+| 3 | **Study** | Read the ticket, every comment and attachment, and the relevant code in every repo of the project; post a restatement of what will change | no |
+| 4 | **Clarify** | Ask every open question in one batch, each as choices with a recommendation; wait for answers | **yes** |
+| 5 | **Plan** | Files, approach, risks, test plan | configurable |
+| 6 | **Implement** | Code within the ticket's scope only; unrelated bugs are noted, not fixed | no |
+| 7 | **Verify** | Run the repo's declared build/test/lint commands; browser checks where configured; trigger and watch the project's pipeline | no |
+| 8 | **Ship** | Branch, commit, push, PR, exactly as the project's git policy allows; nothing outside the policy is possible | **yes** before commit (default) |
+| 9 | **Report** | Feature summary, index entry, before/after/how-to-test diagrams; status update in the ticket system; notification to the developer | no |
+| 10 | **Learn** | Anything a future session would need is written to durable memory or the project's notes immediately | no |
+
+Every gate can be approved from any configured channel: the session, the dashboard, or Telegram.
+
+### Detection options (configurable, any combination)
+
+| Option | How it works | Fits |
+|---|---|---|
+| **Webhook** | The ticket system calls a URL when a task is created or assigned. GitHub, Jira, Azure DevOps and Bitbucket all offer this; a self-built portal can add one. Because Flux runs on the user's machine, the URL must reach it: a tunnel (e.g. Cloudflare Tunnel or ngrok) or a small relay. | Sources with webhooks and a user willing to expose a URL |
+| **Schedule** | Flux checks the source on a schedule the user picks: a fixed **interval** (every N minutes) or a **cron** expression (e.g. start of each workday). Can be paused or stopped at any time from the command, the dashboard or Telegram, leaving the other options running. | Any source, including browser-driven portals |
+| **Email** | Flux reads the notification email the ticket system sends and reacts to "assigned to you". **Gmail is the default provider.** Work mailboxes that cannot be connected can forward those mails to a Gmail the user owns. | Sources that email but have no API |
+| **Manual** | The user runs `/flux work` or sends "next" on Telegram. Always available. | Everyone; the fallback |
+
+Options are independent: any combination can be on, and each can be switched off without touching the others. Whatever detects the task, the result is the same: a notification on every enabled channel and, if the user chose it, the cycle starts.
+
+## Principles (non-negotiable)
+
+1. **Generic.** No company, product, stack, ticket system, git host or branch name is built in. All of it is config.
+2. **Any stack.** A repo declares four verbs: build, test, lint, run. The plugin proposes defaults from what it detects in the folder and the user confirms. After setup the plugin only calls the verbs.
+3. **Git policy is configured and enforced, not assumed.** Modes: PR from a feature branch, push a feature branch only, commit locally only, or produce a patch and never touch the remote. Protected branches are listed. A hook inspects every shell command the agent runs and refuses git commands outside the policy (push to a protected branch, commit on one, force or sweeping pushes, deleting protected branches). Known gaps: it reads command strings, so git run from inside a script, `bash -c`, an alias or another tool is not seen. Server-side branch protection stays the last line of defence.
+4. **Secrets never enter the plugin or any repo.** Config references secrets by name (an environment variable, the OS keychain, a gitignored file). A hook denies staging anything under declared secret paths. MCP connectors keep their own tokens inside Claude Code.
+5. **Files are the source of truth.** The dashboard reads and edits the config file; it never holds its own copy.
+6. **Local first.** Everything runs on the developer's machine, on their Claude subscription. That keeps a signed-in browser reachable for ticket systems that have no API.
+7. **Everything the agent does leaves a human-readable trail** a reviewer who never saw the chat can follow.
+8. **This file is updated with every feature change.**
+
+## Components
+
+- **Plugin core.** One skill per stage above; custom subagents for code exploration, review and test running; hooks that enforce principles 3 and 4; slash commands: setup, work (run the cycle), status, dashboard.
+- **Ticket adapters.** Where tasks come from. Planned: custom web portal (driven through the browser), email notifications (Gmail first via the official connector; Microsoft 365 later, its connector needs organisation consent), GitHub Issues, Jira, Azure DevOps, Bitbucket.
+- **Git host adapters.** GitHub, Bitbucket, Azure Repos, GitLab. Used by Ship and by Pipelines.
+- **Pipelines.** Detect the repo's CI (GitHub Actions, Azure Pipelines, Bitbucket Pipelines, GitLab CI, Jenkins). Pipeline control is a per-project permission, because a DevOps team often owns the pipeline and the developer may not touch it: **observe** (watch runs the push triggered, feed failures back into Implement; never change pipeline files), **trigger** (also start runs on demand), **manage** (also generate a starter pipeline from the four verbs, as a PR the user reviews, when the repo has none). Default: observe.
+- **Channels.** Where the developer is notified and can answer/approve. Planned: Claude Code Channels with the Telegram plugin (two-way, free, local polling), macOS notifications on the machine, the dashboard, email. WhatsApp and Slack later, as further channel adapters.
+- **Dashboard.** A local web page served by the plugin, and it must be genuinely good to read: plain language, one screen per task, no raw logs by default. Read-only half first: tasks per week, time per stage, PRs open, the how-to-test path drawn per task, run history, and an **events and failures log** (what failed, at which stage, why, what Flux did next) written for a human. Config-editing half second.
+- **Scheduler.** Interval polling for sources without events, with a configurable threshold; event triggers where the source supports them; always-on session kept alive for channels.
+
+## Feature list (kept current)
+
+| Feature | Status | Notes |
+|---|---|---|
+| Plugin skeleton (`plugin/`), installable with `claude --plugin-dir` | **done** | manifest, hooks, skills, scripts, tests; `claude plugin validate` passes |
+| Git policy hook (deny outside policy, ask before commit) | **done, verified live** | 36 unit tests, the hook fed with real events, and `dev/live-test.sh` in real headless sessions on 2026-12-03: a feature-branch push landed (control), a push to the protected base was refused with the Flux reason and the remote ref did not move |
+| Secrets-path hook | **done** | same hook; denies staging paths matching `secrets.paths`, incl. `add -A` / `commit -a` |
+| Per-project config (`flux.json`) + `/flux:setup` | **done, untested interactively** | loader with defaults + validation; setup skill interviews with choices; secrets by reference only |
+| Stack detection → four verbs (`scripts/detect.js`) | **done** | node/pnpm/yarn/bun, dotnet, go, rust, python, maven, gradle, make; proposes base branch and secret-looking paths |
+| Ticket adapter: custom portal via browser | planned | First instance: Mohamed's work portal |
+| Ticket adapter: email, Gmail first | planned | Official Gmail connector (search, get message, filters, forward). Provider-agnostic interface so Microsoft 365 can follow for users who may connect it |
+| Ticket adapters: GitHub Issues, Jira, Azure DevOps, Bitbucket | planned | GitHub first (cheapest) |
+| Pipelines: detect, watch, feed failures back | planned | observe mode |
+| Pipelines: trigger on demand; generate a starter pipeline | planned | trigger / manage modes |
+| Channel: Telegram via Claude Code Channels | planned | |
+| Channel: macOS notification | planned | |
+| Dashboard, read-only | planned | |
+| Dashboard, config editing | planned | after read-only |
+| Detection options: webhook, schedule, email, manual | planned | any combination per project, each switchable; schedule = interval or cron, can be stopped; webhook needs a tunnel or relay |
+| Dashboard: human-readable events and failures log | planned | |
+| Pipeline control modes: observe / trigger / manage | planned | default observe |
+| Stage skill: Study (`/flux:study`) | **done, untested interactively** | ticket as text or file; writes `.flux/tasks/<id>/study.md`; later comments override the description |
+| Reports with before/after/test diagrams | planned | carried over from the owner's existing workflow |
+
+## Decisions log
+
+- 2026-12-02: Build a plugin, not a standalone application. A hosted product cannot offer claude.ai login, so SaaS would mean metered API keys; a plugin runs on each user's own subscription.
+- 2026-12-03: Generic from day one; no stack or company baked in. Git policy configurable and hook-enforced. Any-platform approvals. Telegram before WhatsApp (free, no business verification, no public webhook). Bitbucket added to ticket/git adapters. Runs on Mohamed's Mac. v1 user is Mohamed only. Email notification is the preferred detection route for the work portal.
+- 2026-12-03 (later): Name is **Flux**. Detection is a configurable set of options (webhook, schedule, email, manual), not one mechanism. Pipeline control is a permission with modes observe/trigger/manage, default observe, because DevOps teams often own the pipeline. The dashboard carries a human-readable events and failures log and must have a very good UI.
+- 2026-12-03 (mailbox test): A work mailbox on Microsoft 365 cannot be read without organisation consent: the official Microsoft 365 connector needs admin approval, the New Outlook desktop app has no scripting interface, and Apple Mail had no account. Decision: the email adapter starts with **Gmail** (official connector, no admin involved). For a user whose work mail is on Microsoft 365 without consent, detection uses the **schedule** option (poll the portal through the browser) or, if their organisation allows external forwarding, an Outlook rule forwarding the notification mails to a Gmail they own.
+- 2026-12-03 (build): First slice built in `plugin/`: config loader, git policy as a pure function with tests, PreToolUse hook (deny + ask), detect/check scripts, setup and study skills. Commit approval uses the hook's `ask` decision, which is a real permission prompt in interactive sessions and a denial in headless runs; a marker file was rejected because the agent could write it itself.
+- 2026-12-03 (live test): `dev/live-test.sh` passed in real Claude Code sessions with a positive control. Note for anyone testing: the command-line `claude` keeps its own login, separate from the desktop app (`claude auth login`), and it may not be on the shell PATH.
+- 2026-12-03 (docs check): the policy hook matches `Bash|PowerShell`, because Windows sessions without Git Bash route shell commands through a PowerShell tool with the same `tool_input.command` field. `${CLAUDE_PLUGIN_ROOT}` is substituted in plugin skill text, which the setup and study skills rely on; it is not promised as an environment variable for Bash commands.
+- 2026-12-03 (later): **Gmail is the default email adapter.** Mohamed's instance runs both schedule polling and Gmail forwarding. Schedule lets the user choose interval or cron and can be stopped independently; the email option keeps working on its own.
+
+## Trying the current slice
+
+```bash
+dev/make-demo.sh ~/flux-demo
+```
+Then open Claude Code in `~/flux-demo/project` with `claude --plugin-dir <this folder>/plugin`. The demo repos
+sit on `develop`, which is protected. Ask Claude to: (1) push to `develop`: refused; (2) stage `api/.env`: refused;
+(3) create a feature branch, change a file and commit: a permission prompt appears. In every case the tell is the
+reason text, which starts with "Flux git policy:"; a plain permission prompt without that text means the hook did
+not run. `/flux:setup` and `/flux:study "<ticket text>"` are the two commands in this slice.
+
+## Open questions
+
+- Exact Telegram flow for approvals (one message per gate, inline buttons?).
+
+## How to update this file
+
+Change the feature table and the decisions log in the same commit as the feature. Keep "In one
+paragraph" true at all times. Move answered open questions into the decisions log with the date.
