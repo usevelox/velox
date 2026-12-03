@@ -108,6 +108,7 @@ Options are independent: any combination can be on, and each can be switched off
 - 2026-12-03 (live test): `dev/live-test.sh` passed in real Claude Code sessions with a positive control. Note for anyone testing: the command-line `claude` keeps its own login, separate from the desktop app (`claude auth login`), and it may not be on the shell PATH.
 - 2026-12-03 (docs check): the policy hook matches `Bash|PowerShell`, because Windows sessions without Git Bash route shell commands through a PowerShell tool with the same `tool_input.command` field. `${CLAUDE_PLUGIN_ROOT}` is substituted in plugin skill text, which the setup and study skills rely on; it is not promised as an environment variable for Bash commands.
 - 2026-12-03 (later): **Gmail is the default email adapter.** Mohamed's instance runs both schedule polling and Gmail forwarding. Schedule lets the user choose interval or cron and can be stopped independently; the email option keeps working on its own.
+- 2026-12-03 (repo): Source lives in a private GitHub repository under the owner's personal account, with a repo-local commit identity so no work address appears in history. `PLAN.md` is excluded from the repo because it references the owner's employer project; this folder's rule stays: generic only.
 
 ## Trying the current slice
 
