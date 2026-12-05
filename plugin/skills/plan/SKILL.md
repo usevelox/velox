@@ -1,0 +1,76 @@
+---
+name: plan
+description: Flux stage 5, Plan. Turns a task's study.md and decisions.md into plan.md (files per repo, approach, test plan, out of scope, risks) and waits for the user's approval before any code is written. Use after /flux:clarify, or when the user says "/flux:plan" or "plan this task".
+argument-hint: "[task folder name, default: the most recently clarified task]"
+---
+
+# /flux:plan — agree how before writing code
+
+## Inputs
+- `flux.json`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"` to locate it. If none
+  exists, stop and tell the user to run `/flux:setup`.
+- The task folder under `<project folder>/.flux/tasks/`: the argument if given, else the folder
+  whose `decisions.md` changed most recently. If several are equally likely, ask which one with
+  the question prompt.
+- `study.md` and `decisions.md` from that folder. If `decisions.md` is missing, run the Clarify
+  stage first (`${CLAUDE_PLUGIN_ROOT}/skills/clarify/SKILL.md`). If its "Still open" section
+  lists anything, stop and say which questions block the plan.
+- Decisions override the study wherever they differ.
+
+## Rules
+- **Ticket scope only.** Every change in the plan traces to the ticket or to a decision. Unrelated
+  bugs or clean-ups you notice go under "Out of scope", never into the change list.
+- Re-read the code the plan touches; the study may be out of date or the decisions may have moved
+  the scope. Name real files, not guesses. A new file is marked as new.
+- Use the repo's own verbs from `flux.json` for the test plan; do not invent commands. If a verb
+  is `null`, say so and say how the change will be checked instead.
+- Read, do not change code. This stage writes only `plan.md`.
+
+## Steps
+1. Work out the branch name per repo from `git.branchPattern` in `flux.json`. If the task has
+   no ticket id, drop the `{id}` part and the separator after it.
+2. Write `.flux/tasks/<task>/plan.md`:
+   ```markdown
+   # Plan: <task folder name>
+   Date: <YYYY-MM-DD>
+   Status: waiting for approval
+
+   ## In short
+   <2-3 sentences: what will exist after this change that does not exist now>
+
+   ## Changes
+   ### <repo name> (branch `<branch>`)
+   - `<file path>` (new|change): <what and why, one line>
+
+   ## Order of work
+   1. <step>; repos in the order they must change (e.g. backend before the client that calls it)
+
+   ## Test plan
+   - Automated: <tests to add or change, per repo>
+   - Commands: <the repo's test / lint / build verbs that must pass>
+   - By hand: <steps a reviewer follows to see it work, and what they should see>
+
+   ## Out of scope
+   <things noticed but not part of this task, or "None">
+
+   ## Risks
+   <what could break, data or migration concerns, how to roll back; or "None">
+
+   ## Size
+   <repos touched, files changed or added, and whether that matches the ticket's size>
+   ```
+3. In chat, post at most five short lines: what changes in each repo, how many files, how it
+   will be tested, the main risk, and the path of `plan.md`.
+4. Ask for approval with Claude Code's question prompt (the `AskUserQuestion` tool). The
+   question names the task and says the plan is in `plan.md`. Choices:
+   - "Approve (Recommended)": the plan is final.
+   - "Change something": the user says what; revise `plan.md` and ask again.
+   - "Back to questions": a decision was wrong; run Clarify again, then re-plan.
+   - "Stop here": leave the plan as it is.
+5. On approval, set `Status: approved <YYYY-MM-DD>` in `plan.md`. Say in one line that the
+   plan is approved and that implementation is the next stage. Do not write code in this stage.
+   On "Stop here", set `Status: stopped` and stop.
+
+## When the question prompt is unavailable
+In a run with no one to approve, write `plan.md` with `Status: waiting for approval`, say so,
+and stop. Never treat silence as approval.

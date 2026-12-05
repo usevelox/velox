@@ -40,3 +40,6 @@ argument-hint: "<ticket text, or path to a file containing it>"
    (as described / bigger, and why in a few words); how many questions wait for Clarify; the
    main risk if any; the path of `study.md`. Do not repeat the questions or the file in chat:
    the Clarify stage asks them one prompt at a time with choices. Do not start implementing.
+6. Continue with the Clarify stage now: read and follow
+   `${CLAUDE_PLUGIN_ROOT}/skills/clarify/SKILL.md` for this task folder, unless the user asked
+   for the study alone. Clarify flows on into Plan, which stops at the user's approval.
