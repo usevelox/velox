@@ -12,6 +12,9 @@ argument-hint: "[task folder name, default: the task being implemented]"
   `plan.md` was approved most recently. Read its `plan.md` (test plan, repos touched).
 - The repos to check: those `plan.md` changes. If `flux.json` itself changed a verb, use the new one.
 
+- `.flux/notes.md` in the project folder, if it exists: earlier lessons about running this
+  project's checks (something to start first, a known slow or flaky step).
+
 ## Rules
 - Run only the verbs from `flux.json`; never invent commands. A verb that is `null` is skipped and
   reported as "not configured".

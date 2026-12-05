@@ -11,6 +11,11 @@ there, so someone who never saw the chat can follow the whole task.
 | `decisions.md` | Clarify | The user's answers, what the code settled, what is still open |
 | `plan.md` | Plan | Changes per repo, order of work, test plan, risks; its `Status:` line |
 | `log.md` | every stage | The running record of what Flux did, in plain language |
+| `pr-<repo>.md` | Ship | The pull request description per repo |
+
+Outside the task folder, Report writes `<featuresDir>/<task>.md` and `<featuresDir>/INDEX.md`
+(the feature reports, default `features/` in the project folder) and keeps
+`<project folder>/.flux/notes.md`, the lessons every later task reads.
 
 ## `ticket.md`
 ```markdown

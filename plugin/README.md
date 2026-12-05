@@ -3,7 +3,7 @@
 Runs a developer task from ticket to pull request, with human gates, an enforced git policy and
 no secrets in the plugin. See the project README one level up for the full design.
 
-## This slice (v0.4)
+## This slice (v0.5)
 - `skills/setup` — `/flux:setup` writes `flux.json` for a project folder (repos, verbs, git policy, secret refs).
 - `skills/study` — `/flux:study <ticket>` restates the task and lists questions; writes `.flux/tasks/<task>/study.md`,
   then runs on into Clarify and Plan.
@@ -12,6 +12,7 @@ no secrets in the plugin. See the project README one level up for the full desig
 - `skills/implement` — `/flux:implement` codes the approved plan on a local feature branch, uncommitted, then runs Verify.
 - `skills/verify` — `/flux:verify` runs each repo's build/lint/test verbs and fixes what the change broke (three rounds at most).
 - `skills/ship` — `/flux:ship` commits once per repo (approved), pushes, opens a draft PR on GitHub, links multi-repo PRs.
+- `skills/report` — `/flux:report` writes the one-page feature report with Mermaid diagrams and the index, and keeps project lessons in `.flux/notes.md`.
 - `docs/task-files.md` — the task folder: `ticket.md`, `study.md`, `decisions.md`, `plan.md`, `log.md`.
 - `hooks/git-guard.js` — PreToolUse hook on Bash: denies git commands outside the project's policy,
   denies staging secret paths, asks before each commit when configured. Inert where no `flux.json` exists.

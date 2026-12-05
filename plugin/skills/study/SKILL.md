@@ -11,6 +11,9 @@ argument-hint: "<ticket text, or path to a file containing it>"
 - `flux.json` for this project: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"` to
   locate and summarise it. If none exists, stop and tell the user to run `/flux:setup`.
 
+- `.flux/notes.md` in the project folder, if it exists: lessons from earlier tasks on this
+  project. Apply them, and mention in the study any that bear on this task.
+
 ## Rules
 - **Later comments override the description.** If the ticket carries comments or replies from
   a lead or reviewer, the newest instruction wins; the original description is background.

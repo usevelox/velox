@@ -89,5 +89,6 @@ argument-hint: "[task folder name] [ship anyway]"
   `gh pr edit <number> --body-file <file>`, as each repo's own account.
 - Append a Ship entry to `log.md`: commits (repo, short hash, subject), branches pushed, PR links
   or the links the user must open, anything left out of a commit.
-- In chat, at most four lines: the PR link per repo (or the manual link), draft or ready, and that
-  Report is the next stage.
+- In chat, at most four lines: the PR link per repo (or the manual link), and draft or ready.
+- Continue with the Report stage: read and follow `${CLAUDE_PLUGIN_ROOT}/skills/report/SKILL.md`
+  for this task, unless the user asked to stop after shipping.

@@ -1,0 +1,78 @@
+---
+name: report
+description: Flux stages 9 and 10, Report and Learn. Writes a one-page, plain-language feature report with before/after/how-to-test diagrams into the project's features folder, updates its index, drafts the ticket status comment, and keeps project lessons in .flux/notes.md for future tasks. Runs after Ship; use alone when the user says "/flux:report" or "write the report".
+argument-hint: "[task folder name, default: the most recently shipped task]"
+---
+
+# /flux:report — the readable record of the feature, and what to remember
+
+## Inputs
+- `flux.json` via `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`: `report.featuresDir`
+  (relative to the project folder) and `report.diagrams`.
+- The task folder: the argument, else the task shipped most recently. Read `ticket.md`,
+  `study.md`, `decisions.md`, `plan.md`, `log.md` and any `pr-<repo>.md`
+  (files described in `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`).
+- Report works at any point after Implement; if the task was not shipped, say so in the report's
+  status line.
+
+## Rules
+- **Write for a lead or a tester, not a programmer.** Plain language, one page, readable in two
+  minutes. No class names or code unless a tester needs them (an endpoint, a setting).
+- Only facts from the task files. Nothing invented; if something is unknown, leave it out.
+- Never put a secret value in the report or the notes.
+- **Follow the folder's own conventions.** If the features folder already holds reports or an
+  index in another layout (naming, sections, index format), match them instead of the layout below.
+- This stage writes only the report, the index, the notes file and its log entry. It does not
+  touch code, commits or pull requests.
+
+## Steps
+1. **Report**: write `<featuresDir>/<task>.md`:
+   ```markdown
+   # <feature title in plain words>
+   Ticket: <id and title, link if any, or "untracked"> · Date: <YYYY-MM-DD>
+   Status: <draft PR | PR open | pushed, no PR | committed locally | not shipped> — <PR links>
+   <if shipped without passing checks: one line saying so and why>
+
+   ## What changed
+   <3-5 sentences: what someone can do now that they could not before, and why it was needed>
+
+   ## Before and after
+   <two small diagrams (see Diagrams), or one sentence each if report.diagrams is false>
+
+   ## How to test
+   1. <step> → <what you should see>
+   <then a small flowchart of the same steps if report.diagrams is true>
+
+   ## Decisions taken
+   - <each decision from decisions.md, one line, in plain words>
+
+   ## Not included
+   - <out-of-scope items from plan.md, or "Nothing">
+
+   ## Ticket status comment (ready to paste)
+   > <2-3 lines: done, where the PR is, how to test>
+   ```
+2. **Index**: add or update one row in `<featuresDir>/INDEX.md` (create it with a heading and
+   table if missing): `| <date> | [<title>](<task>.md) | <ticket> | <status> |`. Newest first.
+   Update the row in place if the task is already listed.
+3. **Learn**: read `<project folder>/.flux/notes.md` (create it with the heading
+   `# Flux notes for this project` if missing). From this task's log, add only lessons a future
+   task on this project would need and could not easily see from the code: a check that needs
+   something running first, a fix that took several rounds and why, a convention the user asked
+   for, a part of the code that misleads. One line each:
+   `- <lesson> (<task>, <YYYY-MM-DD>)`. Update or remove a line this task proved wrong; never
+   duplicate. Often there is nothing to add: then add nothing.
+4. Append a Report entry to the task's `log.md`: report path, index updated, lessons added (count
+   and one-line each). End it with `- Task complete.` when the task was shipped.
+5. In chat, at most three lines: the report path, the lessons added (or none), and that the
+   task is complete (or what is still pending).
+
+## Diagrams
+Use Mermaid code blocks (```` ```mermaid ````), which GitHub and most Markdown viewers draw.
+- Only `flowchart LR` or `sequenceDiagram`. At most 8 nodes per diagram.
+- **Before** and **After** show the same journey (a user's action or a request's path) so the
+  difference is visible at a glance; highlight what is new in the After diagram with a
+  `classDef new` style.
+- **How to test** is a flowchart of the test steps ending in the expected result.
+- Put every label in double quotes, and avoid `()`, `[]`, `{}` and `;` inside labels so the
+  diagram always renders.

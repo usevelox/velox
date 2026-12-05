@@ -130,7 +130,7 @@ Options are independent: any combination can be on, and each can be switched off
 | Stage skill: Ship (`/flux:ship`) | **done, tried headless on the demo** | runs on from a passing Verify; refuses after failed or missing checks unless told "ship anyway" (then says so in the PR); one commit per repo from `commit.format`, staged by name, approved through the git guard; pushes and opens a **draft** PR on GitHub (`git.pr.draft`), filling the repo's PR template if any; other hosts get the push and a "new pull request" link; multi-repo PRs link each other with merge order; never switches accounts, never merges |
 | Account per repo (`repos[].account`, `scripts/accounts.js`) | **done, verified on real repos** | finds which logged-in `gh` account can push each repo, binds it once in `flux.json` (asks only when several can), and Ship pushes and opens PRs as that account for that one command; the active account never changes. Verified 2026-12-05: a personal-account repo and two work-account repos were each matched to the right account, and a push dry-run to a private repo succeeded as the non-active account while the other was refused. Commit identity set once per repo when the account is not the active one |
 | Task records: `ticket.md` and `log.md` | **done** | every task folder keeps the ticket as given and an append-only, plain-language log of each stage, commands run, failures and fixes; format in `plugin/docs/task-files.md` |
-| Reports with before/after/test diagrams | planned | carried over from the owner's existing workflow |
+| Stage skills: Report + Learn (`/flux:report`) | **done, tried headless on the demo** | runs on from Ship; one-page plain-language report in `report.featuresDir` (default `features/`, outside the repos) with Mermaid before/after/how-to-test diagrams, an `INDEX.md`, and a ready-to-paste ticket status comment; follows the folder's own conventions if it has some; lessons for later tasks go to `.flux/notes.md`, which Study and Verify read |
 
 ## Decisions log
 
@@ -151,6 +151,7 @@ Options are independent: any combination can be on, and each can be switched off
 - 2026-12-05 (Implement + Verify): The core cycle comes before ticket sources: pasting a ticket costs seconds, and going live needs one ticket end to end. Decisions: Implement works on a new local feature branch per repo (created from the fetched base); no commits until Ship, which commits once per repo after approval; Verify tries at most three fix rounds, then explains and asks; every task folder keeps `ticket.md` (the ticket as given) and `log.md` (append-only, plain-language record of every stage). Plan approval now flows on into Implement. Version 0.3.0.
 - 2026-12-05 (Ship): Pull requests open as drafts (`git.pr.draft`, default true), so the developer looks first and teammates are not pinged early. The description fills the repo's PR template when there is one, else Flux's layout (summary, ticket, changes, how to test, checks run, related PRs). GitHub PRs are opened with `gh` now; other hosts get the push and a link, adapters later. One PR per repo, linked to each other with the merge order. Ship refuses unverified work unless the user says "ship anyway", stages files by name only, and never switches git or `gh` accounts. A passing Verify flows on into Ship, whose commit approval is the gate. Version 0.4.0.
 - 2026-12-05 (accounts): A developer often has a work and a personal account on one machine. Flux detects which account can push each repo, binds it once in `flux.json`, and never asks again; it asks only when several accounts can push. Pushes and `gh` calls use that account's token for the one command, so the machine's active account never changes. Commit identity is set per repo (never globally) when the bound account is not the active one. Non-GitHub hosts and SSH remotes keep git's own credentials for now. Part of 0.4.0.
+- 2026-12-05 (Report + Learn): The report is for a lead or tester, one page in plain language, saved in the project's features folder (outside the repos, never in a PR) with an index; diagrams are Mermaid in Markdown, so they render on GitHub and in editors and stay diffable. The PR description stays the reviewer's document. Ticket status updates wait for the ticket adapters; until then the report carries a ready-to-paste comment. Stage 10 (Learn) is folded into Report: project lessons go to `.flux/notes.md`, read by Study and Verify. With this the cycle runs from a pasted ticket to a report. Version 0.5.0.
 
 ## Trying the current slice
 
@@ -161,7 +162,7 @@ Then open Claude Code in `~/flux-demo/project` with `claude --plugin-dir <this f
 sit on `develop`, which is protected. Ask Claude to: (1) push to `develop`: refused; (2) stage `api/.env`: refused;
 (3) create a feature branch, change a file and commit: a permission prompt appears. In every case the tell is the
 reason text, which starts with "Flux git policy:"; a plain permission prompt without that text means the hook did
-not run. `/flux:setup` and `/flux:study "<ticket text>"` are the commands to start with; Study runs on into Clarify and Plan, waits for plan approval, then runs Implement and Verify, and Ship when the checks pass (each commit asks first; the PR opens as a draft).
+not run. `/flux:setup` and `/flux:study "<ticket text>"` are the commands to start with; Study runs on into Clarify and Plan, waits for plan approval, then runs Implement and Verify, Ship when the checks pass (each commit asks first; the PR opens as a draft), then Report.
 
 ## Open questions
 
@@ -171,7 +172,7 @@ not run. `/flux:setup` and `/flux:study "<ticket text>"` are the commands to sta
 
 Where things stand on 2026-12-05:
 - Done and verified: policy hook (live), secrets hook, config + setup, detection, study. All in `plugin/`.
-- Done, not yet tried by the owner: clarify, plan, implement, verify, ship, ticket.md and log.md (v0.4.0). First test: replay an already-shipped
+- Done, not yet tried by the owner: clarify, plan, implement, verify, ship, report + learn, account binding, ticket.md and log.md (v0.5.0). First test: replay an already-shipped
   ticket on the replica and compare.
 - The owner tests next on a replica of his real project, outside this folder (its location is in the
   owner's session memory, not here). The replica needs `/flux:setup` first; the owner's own secret files
@@ -180,9 +181,12 @@ Where things stand on 2026-12-05:
   and `claude plugin update flux@useflux` runs; for quick local iteration use `claude --plugin-dir ./plugin`.
 
 Next slices, in order, each discussed with the owner before building (see `CLAUDE.md`):
-1. ~~Clarify~~, ~~Plan~~, ~~Implement + Verify~~, ~~Ship~~: built 2026-12-05, waiting for the owner's test on a real ticket.
-2. **Report**: human-readable record under `report.featuresDir`.
-Then adapters (tickets: GitHub Issues first), detection options, Telegram channel, dashboard.
+1. ~~Clarify~~, ~~Plan~~, ~~Implement + Verify~~, ~~Ship~~, ~~Report + Learn~~: built 2026-12-05;
+   the whole cycle waits for the owner's test on a real ticket (replica), which also exercises the
+   real GitHub PR path and the Verify fix loop for the first time.
+2. **GitHub Issues as a ticket source** (`/flux:study #142`), recommended before going live.
+3. Go live: name, licence, public repository, directory submission (see the decisions log).
+Then the owner's portal and Jira adapters, detection options, Telegram channel, dashboard.
 
 Working style the owner expects: short developer-meeting discussion with opinions and choices
 before building; brief chat output; decisions recorded in this file in the same change.
