@@ -106,7 +106,7 @@ Options are independent: any combination can be on, and each can be switched off
 | Feature | Status | Notes |
 |---|---|---|
 | Plugin skeleton (`plugin/`), installable with `claude --plugin-dir` | **done** | manifest, hooks, skills, scripts, tests; `claude plugin validate` passes |
-| One-command install via plugin marketplace (`.claude-plugin/marketplace.json`) | **done, tested locally** | `claude plugin install flux --marketplace useflux/flux`; install from the local checkout verified on 2026-12-03, from GitHub not yet (repo is private) |
+| One-command install via plugin marketplace (`.claude-plugin/marketplace.json`) | **done, verified from GitHub** | `claude plugin install flux --marketplace useflux/flux`; installed from GitHub on the owner's Mac on 2026-12-05 as `flux@useflux`. Works for others once the repository is public or they are invited |
 | Git policy hook (deny outside policy, ask before commit) | **done, verified live** | 36 unit tests, the hook fed with real events, and `dev/live-test.sh` in real headless sessions on 2026-12-03: a feature-branch push landed (control), a push to the protected base was refused with the Flux reason and the remote ref did not move |
 | Secrets-path hook | **done** | same hook; denies staging paths matching `secrets.paths`, incl. `add -A` / `commit -a` |
 | Per-project config (`flux.json`) + `/flux:setup` | **done, tried on the demo** | loader with defaults + validation; setup asks through the question prompt (choices or free text); secrets by reference only. Run by the owner on the demo on 2026-12-04: config correct, chat too verbose (fixed 2026-12-05) |
@@ -140,6 +140,7 @@ Options are independent: any combination can be on, and each can be switched off
 - 2026-12-03 (install): Distribution is a Claude Code plugin marketplace in the same repository, so install is one command on every OS; cloning is for contributors only. The repository stays private until the owner decides to open it; opening it does not let anyone push, only propose pull requests, and the MIT licence governs reuse.
 - 2026-12-03 (agents): Considered making Flux work with any coding agent. The skill format is an open standard and Codex, Cursor and Gemini CLI all have pre-tool hooks, so the core is portable, but each agent needs its own adapter for hook registration, install, headless runs and notifications. Decision: **Claude Code only for now**; keep the core free of Claude-specific assumptions where that costs nothing, so adapters can come later.
 - 2026-12-05 (first interactive run): The owner ran `/flux:setup` and `/flux:study` on the demo. Verdict: output correct, too much text in chat, and the demo's folder names confused more than they helped. Decisions: every question to the user goes through Claude Code's question prompt (choices to pick or a typed answer, recommendation first, a few questions per prompt), never as a wall of text; stage skills post at most five lines in chat and put the detail in files; without a ticket id the task folder is the plain slug. Next tests run on a **replica of the owner's real project**, cloned to a separate folder outside this one, so the live working copy stays untouched until the plugin is trusted.
+- 2026-12-05 (home): The repository moved to the **useflux** GitHub organization, so the install command carries a product name and no personal account. The catalog is named `useflux`, so the plugin installs as `flux@useflux`. The `--marketplace` address is Claude Code's syntax for any catalog other than Anthropic's; it disappears once Flux is listed in Anthropic's plugin directory, which is planned for when Flux runs a ticket end to end. Still private. Name clash noted: FluxCD is a well-known DevOps tool; revisit the name before going public.
 
 ## Trying the current slice
 
@@ -163,8 +164,8 @@ Where things stand on 2026-12-05:
 - The owner tests next on a replica of his real project, outside this folder (its location is in the
   owner's session memory, not here). The replica needs `/flux:setup` first; the owner's own secret files
   are copied by the owner, never by the agent.
-- Install for daily use: `claude plugin marketplace add <path to this checkout>` then
-  `claude plugin install flux@useflux`; `/reload-plugins` after each change to the skills.
+- Installed on the owner's Mac from GitHub as `flux@useflux`. Changes reach that install after they are pushed
+  and `claude plugin update flux@useflux` runs; for quick local iteration use `claude --plugin-dir ./plugin`.
 
 Next slices, in order, each discussed with the owner before building (see `CLAUDE.md`):
 1. **Clarify** (`/flux:clarify`): read `study.md`, ask its candidate questions through the question
