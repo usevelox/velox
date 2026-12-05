@@ -14,6 +14,7 @@ const lines = [
   `Project: ${c.project.name || path.basename(found.dir)}`,
   `Git: mode=${c.git.mode} base=${c.git.base} protected=[${c.git.protected.join(', ')}] branches=${c.git.branchPattern}`,
   `Commit: format="${c.git.commit.format}" aiAttribution=${c.git.commit.aiAttribution} needsApproval=${c.git.commit.needsApproval}`,
+  `Pull requests: ${c.git.pr.draft ? 'draft' : 'ready for review'}`,
   `Secrets paths: ${c.secrets.paths.join(', ')}`,
   `Secret refs: ${Object.keys(c.secrets.refs).length ? Object.entries(c.secrets.refs).map(([k, v]) => `${k} -> ${v.env ? 'env:' + v.env : v.file ? 'file:' + v.file : 'keychain:' + v.keychain}`).join(', ') : 'none'}`,
   `Tickets: ${c.tickets.source}   Detection: ${c.detection.options.join(', ')}`,
@@ -24,7 +25,7 @@ for (const r of c.repos) {
   const abs = path.resolve(found.dir, r.path);
   if (!fs.existsSync(abs)) warn.push(`repo path missing: ${r.path}`);
   const v = r.verbs || {};
-  lines.push(`  - ${r.name || r.path} (${r.path})  build: ${v.build || '-'} | test: ${v.test || '-'} | lint: ${v.lint || '-'} | run: ${v.run || '-'}`);
+  lines.push(`  - ${r.name || r.path} (${r.path})${r.account ? `  account: ${r.account}` : ''}  build: ${v.build || '-'} | test: ${v.test || '-'} | lint: ${v.lint || '-'} | run: ${v.run || '-'}`);
 }
 if (!c.repos.length) warn.push('no repos configured');
 console.log(lines.join('\n'));

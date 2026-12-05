@@ -87,3 +87,22 @@ test('secrets match when root is a symlink (realpath)', () => {
   c.realpath = p => p.replace(/^\/proj/, '/real/proj');
   assert.equal(d('git add -A', c), 'deny');
 });
+
+const { validate } = require('../lib/config');
+test('config: pull requests default to draft', () => assert.equal(DEFAULTS.git.pr.draft, true));
+test('config: git.pr.draft must be boolean', () => {
+  assert.equal(validate(merge(DEFAULTS, PR)).length, 0);
+  assert.ok(validate(merge(DEFAULTS, { ...PR, git: { ...PR.git, pr: { draft: 'yes' } } })).some(e => e.includes('git.pr.draft')));
+});
+
+// Ship pushes with the repo's bound account for that one command, never switching the active one.
+const AS = 'GH_TOKEN="$(gh auth token --user someone)" git -c credential.helper= -c "credential.helper=!gh auth git-credential" ';
+test('account-bound push of a feature branch allowed', () => assert.equal(d(AS + 'push -u origin feat/12-thing', ctx(PR)), 'allow'));
+test('account-bound push to protected denied', () => {
+  assert.equal(d(AS + 'push origin develop', ctx(PR)), 'deny');
+  assert.equal(d(AS + 'push origin HEAD:main', ctx(PR)), 'deny');
+});
+test('config: repos[].account must be a login string', () => {
+  assert.equal(validate(merge(DEFAULTS, { ...PR, repos: [{ path: 'api', account: 'someone' }] })).length, 0);
+  assert.ok(validate(merge(DEFAULTS, { ...PR, repos: [{ path: 'api', account: 42 }] })).some(e => e.includes('account')));
+});

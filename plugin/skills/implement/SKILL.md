@@ -44,5 +44,8 @@ argument-hint: "[task folder name, default: the most recently approved plan]"
    Verify runs the checks, fixes failures within scope, and writes its own log entry.
 4. **Log**: append an Implement entry to `log.md`: branch per repo, files changed and added, any
    small extras, notes on unrelated problems seen, and any point where the plan was changed.
-5. In chat, post at most four short lines: branch per repo, files changed, Verify's result, and
-   that the changes are uncommitted and Ship is the next stage.
+5. In chat, post at most four short lines: branch per repo, files changed, Verify's result.
+6. If Verify passed, continue with the Ship stage: read and follow
+   `${CLAUDE_PLUGIN_ROOT}/skills/ship/SKILL.md` for this task, unless the user asked to stop before
+   shipping (its commit approval is the next gate). If Verify did not pass, stop: the changes
+   stay uncommitted on the branch.

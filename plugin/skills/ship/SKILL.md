@@ -1,0 +1,93 @@
+---
+name: ship
+description: Flux stage 8, Ship. Commits a verified task once per repo (the user approves each commit), pushes the feature branch and opens a linked pull request per repo, exactly as the project's git policy allows. Use after Implement and Verify, or when the user says "/flux:ship" or "ship it".
+argument-hint: "[task folder name] [ship anyway]"
+---
+
+# /flux:ship — commit, push and open the pull request
+
+## Inputs
+- `flux.json` via `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`: `git.mode`, `git.base`,
+  `git.commit` (format, AI attribution, approval) and `git.pr.draft`.
+- The task folder: the argument, else the task implemented most recently. Read `ticket.md`,
+  `plan.md`, `decisions.md` and `log.md` (files described in `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`).
+
+## Before anything: may this task ship?
+- `plan.md` must say `Status: approved`.
+- The latest Verify entry in `log.md` must say every check passed. If Verify failed, was
+  "not verified", or never ran, stop and say why, unless the user said "ship anyway" (in the
+  argument or in chat). Then record "shipped without passing checks: <reason>" in the log and
+  put it at the top of the PR description.
+- Each repo must be on the branch named in the plan. Never commit on a protected branch.
+
+## Rules
+- **Push as the repo's account.** Follow `${CLAUDE_PLUGIN_ROOT}/docs/accounts.md`: use the
+  account bound in `flux.json` (`repos[].account`) for every push and `gh` command of that repo,
+  for that command only. If the repo has none yet, bind it now as that document says, so later
+  ships never ask. Never switch the active account, never print a token.
+- **Stage by name.** `git add -- <file> ...` with the files this task changed (from the plan and
+  the Implement log). Never `git add -A`, `.` or `-u`. A changed file the task did not make is
+  left out and mentioned to the user.
+- **AI attribution follows `git.commit.aiAttribution`**: when it is `false`, no co-author or
+  "generated with" line in commits, PR titles or PR descriptions.
+- The git guard asks the user before each commit when `needsApproval` is on: that permission
+  prompt is the approval. If the user declines it, stop and ask what to change; do not retry.
+- No force pushes, no rewriting history, no merging. Ship never merges a pull request.
+- Write PR text for a reviewer who never saw the chat. Never put a secret value in it.
+
+## Steps (per repo, in the plan's order)
+1. **Commit.**
+   - Build the message from `git.commit.format`: `{type}` is `feat`, `fix`, `refactor`, `test`,
+     `docs` or `chore` by the nature of the ticket; `{scope}` is the area changed (short);
+     `{desc}` is an imperative summary under 70 characters; `{id}` is the ticket id. With no
+     ticket id, drop the `{id}` part with the brackets or separator around it. Add a body of
+     2–4 lines saying what changed and why.
+   - Show in chat, at most three lines: the repo, the files, the commit subject. Then stage the
+     files and run `git commit` (the approval prompt appears here).
+2. **Stop by mode.** `local-only`: stop after the commit. `patch`: write
+   `git format-patch <base>..HEAD` into `.flux/tasks/<task>/patches/<repo>/`, then stop; never
+   push. `branch-only` and `pr`: go on.
+3. **Push** as the bound account (command in `docs/accounts.md`), or `git push -u origin <branch>`
+   when the repo has no binding (not on GitHub, or an `ssh` remote). If it fails (no access, wrong account, rejected),
+   stop and explain in plain words; do not try another way.
+4. **Pull request** (`pr` mode only). Find the host from the `origin` URL.
+   - **GitHub:** run every `gh` command with the bound account's token (see `docs/accounts.md`).
+     If a PR already exists for the branch (`gh pr view <branch>`), update its
+     description instead of opening another. Otherwise write the description to
+     `.flux/tasks/<task>/pr-<repo>.md` and run
+     `gh pr create --base <base> --head <branch> --title "<commit subject>" --body-file <that file>`,
+     adding `--draft` when `git.pr.draft` is true.
+   - **Other hosts** (Bitbucket, Azure DevOps, GitLab and the rest): pushing is all Ship does.
+     Give the user the host's "new pull request" link for the branch and the description file
+     to paste, and say that a draft must be set by hand if the host supports it.
+5. **Description.** If the repo has a PR template (`.github/pull_request_template.md`,
+   `.github/PULL_REQUEST_TEMPLATE.md`, `PULL_REQUEST_TEMPLATE.md`, `docs/pull_request_template.md`,
+   or one under `.github/PULL_REQUEST_TEMPLATE/`), fill in its sections. Otherwise use:
+   ```markdown
+   ## Summary
+   <2-3 sentences from plan.md "In short">
+
+   ## Ticket
+   <id and title, with a link if the ticket has one; "untracked" otherwise>
+
+   ## Changes
+   - <file>: <what, one line>
+
+   ## How to test
+   1. <the by-hand checks from plan.md>
+
+   ## Checks run
+   - <each Verify command and its result>
+
+   ## Related pull requests
+   <links to this task's PRs in other repos and the order to merge them, or "None">
+   ```
+
+## After every repo is done
+- If the task opened more than one PR, edit each one's description so "Related pull requests"
+  links the others and says the merge order (the plan's order of work). On GitHub use
+  `gh pr edit <number> --body-file <file>`, as each repo's own account.
+- Append a Ship entry to `log.md`: commits (repo, short hash, subject), branches pushed, PR links
+  or the links the user must open, anything left out of a commit.
+- In chat, at most four lines: the PR link per repo (or the manual link), draft or ready, and that
+  Report is the next stage.

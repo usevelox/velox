@@ -37,20 +37,25 @@ below is asked or detected, then confirmed by the user.
      no PR, `local-only` = commit locally, never push, `patch` = produce a patch file, never
      touch the remote), base branch, protected branches, branch name pattern.
    - Commit: message format, whether AI attribution lines are allowed, whether every commit
-     needs the user's approval (recommend yes).
+     needs the user's approval (recommend yes), and whether pull requests open as drafts
+     (recommend yes).
    - Secret paths (globs the agent must never stage) and secret references the project will
      need (name + where it lives). Explain that values are never written here.
    - Ticket source for now (`manual` = the user pastes the ticket; adapters come later) and
      detection options (`manual`, `schedule`, `email`, `webhook`).
+   - Accounts: for repos on GitHub, follow `${CLAUDE_PLUGIN_ROOT}/docs/accounts.md` to find which
+     logged-in account pushes each repo. Bind it without asking when only one can; ask once when
+     several can. Settle the commit identity there too.
 4. Write `flux.json` in the project folder with this shape (omit nothing the user answered;
    defaults fill the rest):
    ```json
    {
      "version": 1,
      "project": { "name": "..." },
-     "repos": [ { "name": "...", "path": "...", "verbs": { "build": "...", "test": "...", "lint": "...", "run": "..." } } ],
+     "repos": [ { "name": "...", "path": "...", "account": "<git host login, if bound>", "verbs": { "build": "...", "test": "...", "lint": "...", "run": "..." } } ],
      "git": { "mode": "pr", "base": "...", "protected": ["main", "master", "..."], "branchPattern": "feat/{id}-{slug}",
-              "commit": { "format": "{type}({scope}): {desc} [#{id}]", "aiAttribution": false, "needsApproval": true } },
+              "commit": { "format": "{type}({scope}): {desc} [#{id}]", "aiAttribution": false, "needsApproval": true },
+             "pr": { "draft": true } },
      "secrets": { "paths": ["**/.env", "**/.env.*", ".secrets/**"], "refs": { "EXAMPLE_TOKEN": { "env": "EXAMPLE_TOKEN" } } },
      "tickets": { "source": "manual" },
      "detection": { "options": ["manual"] },
@@ -61,6 +66,6 @@ below is asked or detected, then confirmed by the user.
    (shared with the team) or added to `.gitignore` (personal). Do not do either yourself.
 6. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js" "<project folder>"` and show its
    output. Fix anything it reports.
-7. Tell the user, in three lines, what is now enforced: which git commands the policy hook will
+7. Tell the user, in four lines, which account pushes each repo, and what is now enforced: which git commands the policy hook will
    refuse in this folder, that every commit will ask for approval (if chosen), and that secret
    paths cannot be staged.

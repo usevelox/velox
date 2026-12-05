@@ -16,6 +16,7 @@ const DEFAULTS = {
     protected: ['main', 'master'],
     branchPattern: 'feat/{id}-{slug}',
     commit: { format: '{type}({scope}): {desc} [#{id}]', aiAttribution: false, needsApproval: true },
+    pr: { draft: true },              // Ship opens pull requests as drafts unless set to false
   },
   secrets: { paths: ['**/.env', '**/.env.*', '.secrets/**', '**/*.pem', '**/*.key'], refs: {} },
   tickets: { source: 'manual' },
@@ -64,7 +65,10 @@ function validate(c) {
   else c.repos.forEach((r, i) => {
     if (!r || typeof r.path !== 'string') errs.push(`repos[${i}].path is required`);
     if (r && r.verbs && typeof r.verbs !== 'object') errs.push(`repos[${i}].verbs must be an object`);
+    if (r && r.account !== undefined && (typeof r.account !== 'string' || !r.account))
+      errs.push(`repos[${i}].account must be the login of the git host account that pushes this repo`);
   });
+  if (typeof c.git.pr.draft !== 'boolean') errs.push('git.pr.draft must be true or false');
   if (!Array.isArray(c.secrets.paths)) errs.push('secrets.paths must be an array of globs');
   for (const [name, ref] of Object.entries(c.secrets.refs || {})) {
     if (!ref || typeof ref !== 'object' || !(ref.env || ref.file || ref.keychain))
