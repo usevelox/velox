@@ -24,7 +24,7 @@ argument-hint: "[task folder name, default: the most recently clarified task]"
   the scope. Name real files, not guesses. A new file is marked as new.
 - Use the repo's own verbs from `flux.json` for the test plan; do not invent commands. If a verb
   is `null`, say so and say how the change will be checked instead.
-- Read, do not change code. This stage writes only `plan.md`.
+- Read, do not change code. This stage writes only `plan.md` and its log entry.
 
 ## Steps
 1. Work out the branch name per repo from `git.branchPattern` in `flux.json`. If the task has
@@ -59,17 +59,20 @@ argument-hint: "[task folder name, default: the most recently clarified task]"
    ## Size
    <repos touched, files changed or added, and whether that matches the ticket's size>
    ```
-3. In chat, post at most five short lines: what changes in each repo, how many files, how it
+3. Append a Plan entry to `log.md` (format in `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`),
+   status "waiting for the user".
+4. In chat, post at most five short lines (no more): what changes in each repo, how many files, how it
    will be tested, the main risk, and the path of `plan.md`.
-4. Ask for approval with Claude Code's question prompt (the `AskUserQuestion` tool). The
+5. Ask for approval with Claude Code's question prompt (the `AskUserQuestion` tool). The
    question names the task and says the plan is in `plan.md`. Choices:
    - "Approve (Recommended)": the plan is final.
    - "Change something": the user says what; revise `plan.md` and ask again.
    - "Back to questions": a decision was wrong; run Clarify again, then re-plan.
    - "Stop here": leave the plan as it is.
-5. On approval, set `Status: approved <YYYY-MM-DD>` in `plan.md`. Say in one line that the
-   plan is approved and that implementation is the next stage. Do not write code in this stage.
-   On "Stop here", set `Status: stopped` and stop.
+6. Add one line to `log.md` under the Plan entry with the user's choice. On approval, set
+   `Status: approved <YYYY-MM-DD>` in `plan.md` and continue with the Implement stage: read and
+   follow `${CLAUDE_PLUGIN_ROOT}/skills/implement/SKILL.md` for this task, unless the user asked
+   for the plan alone. On "Stop here", set `Status: stopped` and stop.
 
 ## When the question prompt is unavailable
 In a run with no one to approve, write `plan.md` with `Status: waiting for approval`, say so,

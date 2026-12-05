@@ -126,6 +126,8 @@ Options are independent: any combination can be on, and each can be switched off
 | Stage skill: Study (`/flux:study`) | **done, tried on the demo** | ticket as text or file; writes `.flux/tasks/<id-slug or slug>/study.md`; later comments override the description. Run on the demo on 2026-12-04: study was thorough and read-only; chat now limited to five lines and no fake id without a ticket number (fixed 2026-12-05) |
 | Stage skill: Clarify (`/flux:clarify`) | **done, not yet tried** | runs on from Study; settles code-checkable questions itself (listed for the user to overrule), asks only judgment calls through the question prompt; writes `decisions.md`; headless runs leave questions open instead of guessing |
 | Stage skill: Plan (`/flux:plan`) | **done, not yet tried** | runs on from Clarify; writes `plan.md` (changes per repo, order, test plan with the repo's verbs, out of scope, risks, size); always waits for approval; no code written |
+| Stage skills: Implement + Verify (`/flux:implement`, `/flux:verify`) | **done, tried headless on the demo** (branch, code, log and the missing-tool stop worked; the fix loop is not yet exercised because the test machine has no Go) | runs on from plan approval; new local feature branch per repo (fetched base), no commits until Ship, never discards work; Verify runs the repo's build/lint/test verbs, fixes only what the change broke, at most three rounds, never weakens a check |
+| Task records: `ticket.md` and `log.md` | **done** | every task folder keeps the ticket as given and an append-only, plain-language log of each stage, commands run, failures and fixes; format in `plugin/docs/task-files.md` |
 | Reports with before/after/test diagrams | planned | carried over from the owner's existing workflow |
 
 ## Decisions log
@@ -144,6 +146,7 @@ Options are independent: any combination can be on, and each can be switched off
 - 2026-12-05 (first interactive run): The owner ran `/flux:setup` and `/flux:study` on the demo. Verdict: output correct, too much text in chat, and the demo's folder names confused more than they helped. Decisions: every question to the user goes through Claude Code's question prompt (choices to pick or a typed answer, recommendation first, a few questions per prompt), never as a wall of text; stage skills post at most five lines in chat and put the detail in files; without a ticket id the task folder is the plain slug. Next tests run on a **replica of the owner's real project**, cloned to a separate folder outside this one, so the live working copy stays untouched until the plugin is trusted.
 - 2026-12-05 (home): The repository moved to the **useflux** GitHub organization, so the install command carries a product name and no personal account. The catalog is named `useflux`, so the plugin installs as `flux@useflux`. The `--marketplace` address is Claude Code's syntax for any catalog other than Anthropic's; it disappears once Flux is listed in Anthropic's plugin directory, which is planned for when Flux runs a ticket end to end. Still private. Name clash noted: FluxCD is a well-known DevOps tool; revisit the name before going public.
 - 2026-12-05 (Clarify + Plan): No new ticket exists on the real project, so testing will replay a ticket that was already shipped, on the replica, and compare Flux's questions and plan with what was done. Decisions: Study, Clarify and Plan run on in one go (each still runnable alone); Clarify answers what the code can settle and asks only judgment calls, listing its own answers so the user can overrule them; the plan always waits for approval (per-project setting later); this round builds Clarify and Plan only, Implement comes next. Version 0.2.0.
+- 2026-12-05 (Implement + Verify): The core cycle comes before ticket sources: pasting a ticket costs seconds, and going live needs one ticket end to end. Decisions: Implement works on a new local feature branch per repo (created from the fetched base); no commits until Ship, which commits once per repo after approval; Verify tries at most three fix rounds, then explains and asks; every task folder keeps `ticket.md` (the ticket as given) and `log.md` (append-only, plain-language record of every stage). Plan approval now flows on into Implement. Version 0.3.0.
 
 ## Trying the current slice
 
@@ -154,7 +157,7 @@ Then open Claude Code in `~/flux-demo/project` with `claude --plugin-dir <this f
 sit on `develop`, which is protected. Ask Claude to: (1) push to `develop`: refused; (2) stage `api/.env`: refused;
 (3) create a feature branch, change a file and commit: a permission prompt appears. In every case the tell is the
 reason text, which starts with "Flux git policy:"; a plain permission prompt without that text means the hook did
-not run. `/flux:setup` and `/flux:study "<ticket text>"` are the commands to start with; Study runs on into Clarify and Plan, and stops at plan approval.
+not run. `/flux:setup` and `/flux:study "<ticket text>"` are the commands to start with; Study runs on into Clarify and Plan, waits for plan approval, then runs Implement and Verify; changes stay uncommitted.
 
 ## Open questions
 
@@ -164,7 +167,7 @@ not run. `/flux:setup` and `/flux:study "<ticket text>"` are the commands to sta
 
 Where things stand on 2026-12-05:
 - Done and verified: policy hook (live), secrets hook, config + setup, detection, study. All in `plugin/`.
-- Done, not yet tried by the owner: clarify and plan (v0.2.0). First test: replay an already-shipped
+- Done, not yet tried by the owner: clarify, plan, implement, verify, ticket.md and log.md (v0.3.0). First test: replay an already-shipped
   ticket on the replica and compare.
 - The owner tests next on a replica of his real project, outside this folder (its location is in the
   owner's session memory, not here). The replica needs `/flux:setup` first; the owner's own secret files
@@ -173,11 +176,10 @@ Where things stand on 2026-12-05:
   and `claude plugin update flux@useflux` runs; for quick local iteration use `claude --plugin-dir ./plugin`.
 
 Next slices, in order, each discussed with the owner before building (see `CLAUDE.md`):
-1. ~~Clarify~~ and ~~Plan~~: built 2026-12-05, waiting for the owner's replay test.
-2. **Implement** + **Verify**: code within scope, run the four verbs per repo, feed failures back.
-3. **Ship**: branch per `branchPattern`, commit per `commit.format` (approval prompt already enforced
+1. ~~Clarify~~, ~~Plan~~, ~~Implement + Verify~~: built 2026-12-05, waiting for the owner's test on a real ticket.
+2. **Ship**: branch per `branchPattern`, commit per `commit.format` (approval prompt already enforced
    by the hook), push, open the PR with the host's CLI.
-4. **Report**: human-readable record under `report.featuresDir`.
+3. **Report**: human-readable record under `report.featuresDir`.
 Then adapters (tickets: GitHub Issues first), detection options, Telegram channel, dashboard.
 
 Working style the owner expects: short developer-meeting discussion with opinions and choices

@@ -1,0 +1,48 @@
+---
+name: implement
+description: Flux stage 6, Implement. Writes the code of an approved plan.md on a new local feature branch in each repo it touches, stays inside the ticket's scope, leaves the changes uncommitted, then runs Verify. Use after the plan is approved, or when the user says "/flux:implement" or "implement the plan".
+argument-hint: "[task folder name, default: the most recently approved plan]"
+---
+
+# /flux:implement — write the approved change
+
+## Inputs
+- `flux.json`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"` to locate it. If none
+  exists, stop and tell the user to run `/flux:setup`.
+- The task folder under `<project folder>/.flux/tasks/`: the argument if given, else the folder
+  whose `plan.md` was approved most recently. Task files are described in
+  `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`.
+- `plan.md` must say `Status: approved`. If not, stop and run the Plan stage
+  (`${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md`) instead. Read `decisions.md` and `study.md` too.
+
+## Rules
+- **The plan is the scope.** Change only what `plan.md` lists. Small necessary extras (an import,
+  a type the new code needs) are fine and go in the log. Anything bigger, or a plan that turns out
+  wrong, stops the work: ask with the question prompt (`AskUserQuestion`) whether to update the
+  plan, carry on as planned, or stop. Unrelated bugs you see go in the log as notes, never fixed.
+- **No commits.** Leave every change uncommitted; the Ship stage commits after the user approves.
+- **Never discard work.** No `git reset --hard`, `git checkout -- <path>`, `git restore`,
+  `git clean`, `git stash` or deleting files the plan does not name.
+- **Secrets.** Never open, print or edit files under `secrets.paths`. If the change needs a new
+  secret, add only its name and where it lives (env var, file path, keychain item) to config or
+  docs, and tell the user.
+- Follow the repo's existing style and patterns (naming, structure, error handling, tests).
+- Do not edit `flux.json` unless the plan lists it.
+
+## Steps
+1. **Prepare each repo the plan touches**, in the plan's order:
+   - `git status --porcelain`. If anything is uncommitted that Flux did not make, stop and ask the
+     user what to do with it; never stash or discard it.
+   - If the branch named in the plan exists, switch to it (a re-run). Otherwise create it:
+     in `pr` or `branch-only` mode, `git fetch origin <base>` then
+     `git switch --no-track -c <branch> origin/<base>` (no upstream yet: Ship sets it when it
+     pushes, so a push can never land on the base); in `local-only` or `patch` mode, or when there is no
+     remote, `git switch -c <branch> <base>`. If the base cannot be fetched, say so and ask.
+2. **Write the code** following "Order of work" in `plan.md`, including the automated tests the
+   test plan names.
+3. **Verify**: read and follow `${CLAUDE_PLUGIN_ROOT}/skills/verify/SKILL.md` for this task.
+   Verify runs the checks, fixes failures within scope, and writes its own log entry.
+4. **Log**: append an Implement entry to `log.md`: branch per repo, files changed and added, any
+   small extras, notes on unrelated problems seen, and any point where the plan was changed.
+5. In chat, post at most four short lines: branch per repo, files changed, Verify's result, and
+   that the changes are uncommitted and Ship is the next stage.

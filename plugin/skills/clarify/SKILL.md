@@ -31,7 +31,7 @@ argument-hint: "[task folder name, default: the most recently studied task]"
   work in a few words. The user can always type their own answer instead.
 - Each question must stand on its own: the user sees only the prompt, not the study. Name the
   thing being decided in the question itself.
-- Read, do not change code. This stage writes only `decisions.md`.
+- Read, do not change code. This stage writes only `decisions.md` and its log entry.
 
 ## Steps
 1. Sort the study's candidate questions into **settled from the code** and **judgment calls**.
@@ -61,6 +61,7 @@ argument-hint: "[task folder name, default: the most recently studied task]"
    ## Still open
    <questions that still block planning, or "None">
    ```
+   Append a Clarify entry to `log.md` (format in `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`).
 6. In chat, post at most three short lines: how many questions were decided, any scope
    change, and the path of `decisions.md`.
 7. If "Still open" is "None", continue with the Plan stage now: read and follow

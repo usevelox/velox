@@ -1,0 +1,38 @@
+# The task folder
+
+Every task Flux works on gets one folder: `<project folder>/.flux/tasks/<task>/`, where `<task>` is
+`<id>-<slug>` with a ticket id, or the slug alone without one. Each stage writes its own file
+there, so someone who never saw the chat can follow the whole task.
+
+| File | Written by | Holds |
+|---|---|---|
+| `ticket.md` | Study | The ticket exactly as given, with its id, title and where it came from |
+| `study.md` | Study | What the task means, the code it touches, candidate questions |
+| `decisions.md` | Clarify | The user's answers, what the code settled, what is still open |
+| `plan.md` | Plan | Changes per repo, order of work, test plan, risks; its `Status:` line |
+| `log.md` | every stage | The running record of what Flux did, in plain language |
+
+## `ticket.md`
+```markdown
+# <ticket id, or "untracked"> — <ticket title>
+Source: <pasted in chat | file <path> | <ticket system and link>>
+Saved: <YYYY-MM-DD>
+
+<the ticket text, unchanged: description, then every comment with its author and date if given>
+```
+Never put a secret value in it. If the ticket itself contains a password, token or key, replace
+the value with `[removed by Flux]` and say so in the log.
+
+## `log.md`
+Append only: never rewrite earlier entries. Each stage adds one entry when it finishes (or
+stops), newest at the bottom:
+```markdown
+## <YYYY-MM-DD HH:MM> <Stage> — <done | stopped | waiting for the user>
+- <what was done, one plain sentence per line>
+- Ran `<command>` in <repo>: passed | failed (<short reason>)
+- Fixed: <what failed, why, what was changed>
+- Next: <the next stage, or what the user must do>
+```
+Write it for a reviewer, not a machine: no raw logs, no stack traces longer than one line.
+Create the file with the heading `# Log: <task>` if it does not exist yet. Use the local time (for example from
+`date "+%Y-%m-%d %H:%M"`, or `Get-Date -Format "yyyy-MM-dd HH:mm"` in PowerShell).

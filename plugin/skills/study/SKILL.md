@@ -24,10 +24,12 @@ argument-hint: "<ticket text, or path to a file containing it>"
 2. Name the task folder. With an explicit ticket id: `<id>-<slug>` (e.g. `142-recurring-schedules`).
    Without one: the slug alone, 3–5 words from the title (e.g. `health-endpoint-build-version`), and
    the study says the task is untracked. Never invent an id from the title.
+   Save the ticket as `.flux/tasks/<task>/ticket.md`, unchanged, in the format given in
+   `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md` (any secret value in it is replaced, never kept).
 3. For each repo in `flux.json`, find the code the task touches. Prefer a read-only exploration
    subagent for wide searches; read the key files yourself. Note entry points, data models,
    existing tests, and anything that already does part of the job.
-4. Write `.flux/tasks/<id>-<slug>/study.md` under the project folder, with these sections:
+4. Write `.flux/tasks/<task>/study.md` under the project folder, with these sections:
    - **Task, in plain words** (2–4 sentences, no class names)
    - **What will change** (per repo, per layer)
    - **Relevant code** (file paths, one line each on why)
@@ -36,10 +38,11 @@ argument-hint: "<ticket text, or path to a file containing it>"
      recommendation first)
    - **Risks / larger than it looks?** (say plainly if the task is bigger than described or
      depends on unfinished work)
+   Append a Study entry to `.flux/tasks/<task>/log.md` (format in the same document).
 5. In chat, post at most five short lines: the task in one sentence; how big it really is
    (as described / bigger, and why in a few words); how many questions wait for Clarify; the
    main risk if any; the path of `study.md`. Do not repeat the questions or the file in chat:
    the Clarify stage asks them one prompt at a time with choices. Do not start implementing.
 6. Continue with the Clarify stage now: read and follow
    `${CLAUDE_PLUGIN_ROOT}/skills/clarify/SKILL.md` for this task folder, unless the user asked
-   for the study alone. Clarify flows on into Plan, which stops at the user's approval.
+   for the study alone. Clarify flows on into Plan, which waits for the user's approval before Implement.
