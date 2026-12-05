@@ -21,8 +21,9 @@ argument-hint: "<ticket text, or path to a file containing it>"
 
 ## Steps
 1. Read the whole ticket: title, description, every comment, attachments named in it.
-2. Derive a short task id and slug (e.g. `142-recurring-schedules`): from an explicit id if the
-   ticket has one, else from the title.
+2. Name the task folder. With an explicit ticket id: `<id>-<slug>` (e.g. `142-recurring-schedules`).
+   Without one: the slug alone, 3–5 words from the title (e.g. `health-endpoint-build-version`), and
+   the study says the task is untracked. Never invent an id from the title.
 3. For each repo in `flux.json`, find the code the task touches. Prefer a read-only exploration
    subagent for wide searches; read the key files yourself. Note entry points, data models,
    existing tests, and anything that already does part of the job.
@@ -35,5 +36,7 @@ argument-hint: "<ticket text, or path to a file containing it>"
      recommendation first)
    - **Risks / larger than it looks?** (say plainly if the task is bigger than described or
      depends on unfinished work)
-5. Post the same restatement in chat, shorter, and end with the numbered candidate questions.
-   Do not start implementing.
+5. In chat, post at most five short lines: the task in one sentence; how big it really is
+   (as described / bigger, and why in a few words); how many questions wait for Clarify; the
+   main risk if any; the path of `study.md`. Do not repeat the questions or the file in chat:
+   the Clarify stage asks them one prompt at a time with choices. Do not start implementing.

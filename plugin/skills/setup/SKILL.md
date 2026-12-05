@@ -15,7 +15,10 @@ below is asked or detected, then confirmed by the user.
 - **Never read, print or store a secret value.** Config stores only *where* a secret lives:
   an environment variable name, a file path, or a keychain item name.
 - Do not change git state, do not create branches, do not commit.
-- Ask with choices and a recommendation; the user decides.
+- Ask with Claude Code's question prompt (the `AskUserQuestion` tool): each question offers
+  choices the user can pick, or they type their own answer. Put your recommendation first and
+  label it "(Recommended)". Group related questions, at most four per prompt. Never ask as a
+  wall of text in chat.
 
 ## Steps
 1. Resolve the project folder: the argument, else the current working directory. If a
@@ -24,8 +27,9 @@ below is asked or detected, then confirmed by the user.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/detect.js" "<project folder>"` and read the JSON:
    repos found, stack and proposed verbs per repo, git remote and branches, base-branch guess,
    secret-looking paths seen.
-3. Confirm with the user, in **one batch** of questions, each with choices and your
-   recommendation first:
+3. Confirm with the user through the question prompt, grouped into a few prompts (project and
+   repos; git policy; commit rules; secrets; tickets and detection), each question with choices
+   and your recommendation first:
    - Project name.
    - Repos to include and, for each, the four verbs (build, test, lint, run). Show the detected
      commands; the user corrects any. A verb may be `null` if the repo has none.

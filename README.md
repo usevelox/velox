@@ -59,7 +59,7 @@ local checkout.
 | 1 | **Detect** | A new ticket is noticed through whichever detection options the user turned on (see Detection below): webhook, schedule, email, or manual | no |
 | 2 | **Select** | Pick the ticket to work on by the project's priority rules (status, due date, priority) and mark it in progress in the ticket system | configurable |
 | 3 | **Study** | Read the ticket, every comment and attachment, and the relevant code in every repo of the project; post a restatement of what will change | no |
-| 4 | **Clarify** | Ask every open question in one batch, each as choices with a recommendation; wait for answers | **yes** |
+| 4 | **Clarify** | Ask the open questions through Claude Code's question prompt: choices to pick, or type an answer, recommendation first; grouped a few per prompt; wait for answers | **yes** |
 | 5 | **Plan** | Files, approach, risks, test plan | configurable |
 | 6 | **Implement** | Code within the ticket's scope only; unrelated bugs are noted, not fixed | no |
 | 7 | **Verify** | Run the repo's declared build/test/lint commands; browser checks where configured; trigger and watch the project's pipeline | no |
@@ -109,7 +109,7 @@ Options are independent: any combination can be on, and each can be switched off
 | One-command install via plugin marketplace (`.claude-plugin/marketplace.json`) | **done, tested locally** | `claude plugin install flux --marketplace Muhamed-Sameh/flux`; install from the local checkout verified on 2026-12-03, from GitHub not yet (repo is private) |
 | Git policy hook (deny outside policy, ask before commit) | **done, verified live** | 36 unit tests, the hook fed with real events, and `dev/live-test.sh` in real headless sessions on 2026-12-03: a feature-branch push landed (control), a push to the protected base was refused with the Flux reason and the remote ref did not move |
 | Secrets-path hook | **done** | same hook; denies staging paths matching `secrets.paths`, incl. `add -A` / `commit -a` |
-| Per-project config (`flux.json`) + `/flux:setup` | **done, untested interactively** | loader with defaults + validation; setup skill interviews with choices; secrets by reference only |
+| Per-project config (`flux.json`) + `/flux:setup` | **done, tried on the demo** | loader with defaults + validation; setup asks through the question prompt (choices or free text); secrets by reference only. Run by the owner on the demo on 2026-12-04: config correct, chat too verbose (fixed 2026-12-05) |
 | Stack detection → four verbs (`scripts/detect.js`) | **done** | node/pnpm/yarn/bun, dotnet, go, rust, python, maven, gradle, make; proposes base branch and secret-looking paths |
 | Ticket adapter: custom portal via browser | planned | First instance: Mohamed's work portal |
 | Ticket adapter: email, Gmail first | planned | Official Gmail connector (search, get message, filters, forward). Provider-agnostic interface so Microsoft 365 can follow for users who may connect it |
@@ -123,7 +123,7 @@ Options are independent: any combination can be on, and each can be switched off
 | Detection options: webhook, schedule, email, manual | planned | any combination per project, each switchable; schedule = interval or cron, can be stopped; webhook needs a tunnel or relay |
 | Dashboard: human-readable events and failures log | planned | |
 | Pipeline control modes: observe / trigger / manage | planned | default observe |
-| Stage skill: Study (`/flux:study`) | **done, untested interactively** | ticket as text or file; writes `.flux/tasks/<id>/study.md`; later comments override the description |
+| Stage skill: Study (`/flux:study`) | **done, tried on the demo** | ticket as text or file; writes `.flux/tasks/<id-slug or slug>/study.md`; later comments override the description. Run on the demo on 2026-12-04: study was thorough and read-only; chat now limited to five lines and no fake id without a ticket number (fixed 2026-12-05) |
 | Reports with before/after/test diagrams | planned | carried over from the owner's existing workflow |
 
 ## Decisions log
@@ -139,6 +139,7 @@ Options are independent: any combination can be on, and each can be switched off
 - 2026-12-03 (repo): Source lives in a private GitHub repository under the owner's personal account, with a repo-local commit identity so no work address appears in history. `PLAN.md` is excluded from the repo because it references the owner's employer project; this folder's rule stays: generic only.
 - 2026-12-03 (install): Distribution is a Claude Code plugin marketplace in the same repository, so install is one command on every OS; cloning is for contributors only. The repository stays private until the owner decides to open it; opening it does not let anyone push, only propose pull requests, and the MIT licence governs reuse.
 - 2026-12-03 (agents): Considered making Flux work with any coding agent. The skill format is an open standard and Codex, Cursor and Gemini CLI all have pre-tool hooks, so the core is portable, but each agent needs its own adapter for hook registration, install, headless runs and notifications. Decision: **Claude Code only for now**; keep the core free of Claude-specific assumptions where that costs nothing, so adapters can come later.
+- 2026-12-05 (first interactive run): The owner ran `/flux:setup` and `/flux:study` on the demo. Verdict: output correct, too much text in chat, and the demo's folder names confused more than they helped. Decisions: every question to the user goes through Claude Code's question prompt (choices to pick or a typed answer, recommendation first, a few questions per prompt), never as a wall of text; stage skills post at most five lines in chat and put the detail in files; without a ticket id the task folder is the plain slug. Next tests run on a **replica of the owner's real project**, cloned to a separate folder outside this one, so the live working copy stays untouched until the plugin is trusted.
 
 ## Trying the current slice
 
@@ -154,6 +155,29 @@ not run. `/flux:setup` and `/flux:study "<ticket text>"` are the two commands in
 ## Open questions
 
 - Exact Telegram flow for approvals (one message per gate, inline buttons?).
+
+## Status and next steps (handover for any model or session)
+
+Where things stand on 2026-12-05:
+- Done and verified: policy hook (live), secrets hook, config + setup, detection, study. All in `plugin/`.
+- The owner tests next on a replica of his real project, outside this folder (its location is in the
+  owner's session memory, not here). The replica needs `/flux:setup` first; the owner's own secret files
+  are copied by the owner, never by the agent.
+- Install for daily use: `claude plugin marketplace add <path to this checkout>` then
+  `claude plugin install flux@flux`; `/reload-plugins` after each change to the skills.
+
+Next slices, in order, each discussed with the owner before building (see `CLAUDE.md`):
+1. **Clarify** (`/flux:clarify`): read `study.md`, ask its candidate questions through the question
+   prompt, write the answers to `.flux/tasks/<task>/decisions.md`.
+2. **Plan** (`/flux:plan`): files, approach, test plan; approval gate configurable.
+3. **Implement** + **Verify**: code within scope, run the four verbs per repo, feed failures back.
+4. **Ship**: branch per `branchPattern`, commit per `commit.format` (approval prompt already enforced
+   by the hook), push, open the PR with the host's CLI.
+5. **Report**: human-readable record under `report.featuresDir`.
+Then adapters (tickets: GitHub Issues first), detection options, Telegram channel, dashboard.
+
+Working style the owner expects: short developer-meeting discussion with opinions and choices
+before building; brief chat output; decisions recorded in this file in the same change.
 
 ## How to update this file
 
