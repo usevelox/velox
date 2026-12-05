@@ -13,9 +13,9 @@ no secrets in the plugin. See the project README one level up for the full desig
 
 ## Install
 ```bash
-claude plugin install flux --marketplace Muhamed-Sameh/flux
+claude plugin install flux --marketplace useflux/flux
 ```
-or `/plugin install flux --marketplace Muhamed-Sameh/flux` inside a session. Needs Node.js 18+ on the PATH.
+or `/plugin install flux --marketplace useflux/flux` inside a session. Needs Node.js 18+ on the PATH.
 
 ## Try it locally without installing
 ```bash

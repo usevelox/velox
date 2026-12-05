@@ -31,15 +31,15 @@ Requirements on the machine, Mac, Windows or Linux: Claude Code 2.1.292 or later
 on the PATH (the policy hook is a small Node script). One command in a terminal or PowerShell:
 
 ```bash
-claude plugin install flux --marketplace Muhamed-Sameh/flux
+claude plugin install flux --marketplace useflux/flux
 ```
 
-or, inside a Claude Code session, `/plugin install flux --marketplace Muhamed-Sameh/flux`. On older
-Claude Code versions use the two-step form: `claude plugin marketplace add Muhamed-Sameh/flux`, then
-`claude plugin install flux@flux`. Then open Claude Code in any project folder and run `/flux:setup`
+or, inside a Claude Code session, `/plugin install flux --marketplace useflux/flux`. On older
+Claude Code versions use the two-step form: `claude plugin marketplace add useflux/flux`, then
+`claude plugin install flux@useflux`. Then open Claude Code in any project folder and run `/flux:setup`
 once; the `/flux:*` commands are available in every project from then on.
 
-Updates: `claude plugin update flux@flux`, or turn on auto-update for the `flux` marketplace under
+Updates: `claude plugin update flux@useflux`, or turn on auto-update for the `useflux` marketplace under
 `/plugin` > Marketplaces. The installer only pulls a new copy when the plugin version changes, so each
 release bumps `plugin/.claude-plugin/plugin.json`.
 
@@ -49,7 +49,7 @@ same command works for anyone. Installing gives people the working plugin; cloni
 only for reading or changing its code.
 
 Developing Flux itself: `claude --plugin-dir ./plugin` loads the checkout for one session without
-installing; `claude plugin marketplace add ./ && claude plugin install flux@flux` installs from the
+installing; `claude plugin marketplace add ./ && claude plugin install flux@useflux` installs from the
 local checkout.
 
 ## The cycle (one task, start to finish)
@@ -106,7 +106,7 @@ Options are independent: any combination can be on, and each can be switched off
 | Feature | Status | Notes |
 |---|---|---|
 | Plugin skeleton (`plugin/`), installable with `claude --plugin-dir` | **done** | manifest, hooks, skills, scripts, tests; `claude plugin validate` passes |
-| One-command install via plugin marketplace (`.claude-plugin/marketplace.json`) | **done, tested locally** | `claude plugin install flux --marketplace Muhamed-Sameh/flux`; install from the local checkout verified on 2026-12-03, from GitHub not yet (repo is private) |
+| One-command install via plugin marketplace (`.claude-plugin/marketplace.json`) | **done, tested locally** | `claude plugin install flux --marketplace useflux/flux`; install from the local checkout verified on 2026-12-03, from GitHub not yet (repo is private) |
 | Git policy hook (deny outside policy, ask before commit) | **done, verified live** | 36 unit tests, the hook fed with real events, and `dev/live-test.sh` in real headless sessions on 2026-12-03: a feature-branch push landed (control), a push to the protected base was refused with the Flux reason and the remote ref did not move |
 | Secrets-path hook | **done** | same hook; denies staging paths matching `secrets.paths`, incl. `add -A` / `commit -a` |
 | Per-project config (`flux.json`) + `/flux:setup` | **done, tried on the demo** | loader with defaults + validation; setup asks through the question prompt (choices or free text); secrets by reference only. Run by the owner on the demo on 2026-12-04: config correct, chat too verbose (fixed 2026-12-05) |
@@ -164,7 +164,7 @@ Where things stand on 2026-12-05:
   owner's session memory, not here). The replica needs `/flux:setup` first; the owner's own secret files
   are copied by the owner, never by the agent.
 - Install for daily use: `claude plugin marketplace add <path to this checkout>` then
-  `claude plugin install flux@flux`; `/reload-plugins` after each change to the skills.
+  `claude plugin install flux@useflux`; `/reload-plugins` after each change to the skills.
 
 Next slices, in order, each discussed with the owner before building (see `CLAUDE.md`):
 1. **Clarify** (`/flux:clarify`): read `study.md`, ask its candidate questions through the question

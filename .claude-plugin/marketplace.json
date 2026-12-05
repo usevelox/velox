@@ -1,7 +1,9 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "flux",
-  "owner": { "name": "Mohamed Sameh" },
+  "name": "useflux",
+  "owner": {
+    "name": "useflux"
+  },
   "metadata": {
     "description": "Flux: run a developer task from ticket to pull request inside Claude Code, under a hook-enforced git policy."
   },
@@ -11,7 +13,13 @@
       "source": "./plugin",
       "description": "Ticket to pull request with human gates, enforced git policy and no secrets in the plugin.",
       "category": "productivity",
-      "keywords": ["workflow", "tickets", "git", "pull-request", "automation"]
+      "keywords": [
+        "workflow",
+        "tickets",
+        "git",
+        "pull-request",
+        "automation"
+      ]
     }
   ]
 }
