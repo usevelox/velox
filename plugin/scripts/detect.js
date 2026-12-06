@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { inferCommitFormat, inferBranchPattern, pickBase } = require('../lib/conventions');
 
 const dir = path.resolve(process.argv[2] || '.');
 const git = (d, args) => { try { return execFileSync('git', ['-C', d, ...args], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
@@ -42,10 +43,30 @@ function gitFacts(d) {
   if (!has(d, '.git')) return null;
   const remote = git(d, ['remote', 'get-url', 'origin']).replace(/\/\/[^@/]+@/, '//');
   const branches = git(d, ['branch', '--format=%(refname:short)']).split('\n').filter(Boolean);
-  const remoteBranches = git(d, ['branch', '-r', '--format=%(refname:short)']).split('\n').filter(Boolean).map(b => b.replace(/^origin\//, ''));
+  const remoteBranches = git(d, ['branch', '-r', '--format=%(refname:short)']).split('\n').filter(Boolean).map(b => b.replace(/^origin\//, '')).filter(b => b !== 'origin' && b !== 'HEAD');
   const all = [...new Set([...branches, ...remoteBranches])];
-  const baseGuess = ['develop', 'development', 'dev', 'main', 'master'].find(b => all.includes(b)) || null;
-  return { remote: remote || null, current: git(d, ['rev-parse', '--abbrev-ref', 'HEAD']) || null, branches: all, baseGuess };
+  const ref = b => (remoteBranches.includes(b) ? `origin/${b}` : b);
+  // Where does feature work land? Look at recent merges into each long-lived branch.
+  const longLived = ['develop', 'development', 'dev', 'main', 'master', 'staging'].filter(b => all.includes(b));
+  const mergesInto = Object.fromEntries(longLived.map(b => [b, git(d, ['log', ref(b), '--merges', '--first-parent', '-40', '--format=%s']).split('\n').filter(Boolean)]));
+  const base = pickBase(mergesInto);
+  // The remote's HEAD can point at a feature branch (a clone taken while one was checked out); trust it only when long-lived.
+  const remoteHead = git(d, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).replace(/^origin\//, '') || null;
+  const defaultBranch = remoteHead && (longLived.includes(remoteHead) || !remoteHead.includes('/')) ? remoteHead : null;
+  const baseGuess = base.base || ['develop', 'development', 'dev', 'main', 'master'].find(b => all.includes(b)) || null;
+  // Conventions from the team's own history.
+  // The base's history first; a young base (few commits) says little, so then read every branch.
+  let subjects = git(d, ['log', ref(baseGuess || 'HEAD'), '--no-merges', '-80', '--format=%s']).split('\n').filter(Boolean);
+  if (subjects.length < 10) subjects = git(d, ['log', '--all', '--no-merges', '-80', '--format=%s']).split('\n').filter(Boolean);
+  const commit = inferCommitFormat(subjects);
+  const branch = inferBranchPattern(all, longLived);
+  const aiTrailers = git(d, ['log', ref(baseGuess || 'HEAD'), '-200', '--format=%b']).match(/co-authored-by:[^\n]*(claude|anthropic|copilot)/gi);
+  return {
+    remote: remote || null, current: git(d, ['rev-parse', '--abbrev-ref', 'HEAD']) || null, branches: all.length > 40 ? all.slice(0, 40).concat(`… ${all.length - 40} more`) : all,
+    defaultBranch, longLived, baseGuess, baseConfident: base.confident, baseEvidence: base.score,
+    commitFormat: commit, branchPattern: branch, aiAttributionSeen: !!(aiTrailers && aiTrailers.length),
+    prTemplate: ['.github/pull_request_template.md', '.github/PULL_REQUEST_TEMPLATE.md', 'PULL_REQUEST_TEMPLATE.md', 'docs/pull_request_template.md'].find(f => has(d, f)) || null,
+  };
 }
 
 const candidates = [dir, ...fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules').map(e => path.join(dir, e.name))];
@@ -54,6 +75,6 @@ const repos = candidates.filter(d => has(d, '.git')).map(d => ({
 }));
 const bases = repos.map(r => r.git && r.git.baseGuess).filter(Boolean);
 const baseGuess = bases[0] || 'main';
-const protectedGuess = [...new Set(['main', 'master', baseGuess])];
+const protectedGuess = [...new Set(['main', 'master', baseGuess, ...repos.flatMap(r => (r.git && r.git.longLived) || [])])];
 const secretsSeen = candidates.flatMap(d => ['.env', '.env.local', '.secrets', 'secrets', 'credentials.json'].filter(f => has(d, f)).map(f => path.relative(dir, path.join(d, f))));
 process.stdout.write(JSON.stringify({ projectDir: dir, projectName: path.basename(dir), repos, git: { baseGuess, protectedGuess }, secretsSeen }, null, 2) + '\n');

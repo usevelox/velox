@@ -190,3 +190,30 @@ test('config: detection schedule validated', () => {
   assert.ok(validate(merge(DEFAULTS, { ...PR, detection: { schedule: { days: ['funday'] } } })).some(e => e.includes('days')));
   assert.ok(validate(merge(DEFAULTS, { ...PR, detection: { schedule: { from: '9am' } } })).some(e => e.includes('from')));
 });
+
+const { inferCommitFormat, inferBranchPattern, pickBase } = require('../lib/conventions');
+test('conventions: commit format learned from history', () => {
+  const conv = ['feat(api): add x [#12]', 'fix(ui): y [#13]', 'chore(deps): bump [#14]', 'feat(db): z [#15]', 'fix(api): w [#16]', 'Merge branch x'];
+  assert.equal(inferCommitFormat(conv).format, '{type}({scope}): {desc} [{id}]');
+  const jira = ['ABC-1: add login', 'ABC-2: fix crash', 'ABC-3 tidy', 'ABC-4: docs', 'ABC-5: more'];
+  assert.equal(inferCommitFormat(jira).format, '{id}: {desc}');
+  const plain = ['Add login', 'Fix crash', 'Tidy up', 'Docs', 'More stuff'];
+  assert.equal(inferCommitFormat(plain).format, '{desc}');
+  assert.equal(inferCommitFormat(['one']).format, null);
+});
+test('conventions: branch pattern learned from branch names', () => {
+  assert.equal(inferBranchPattern(['feat/ABC-1-login', 'feat/ABC-2-x', 'feat/ABC-9-y', 'develop']).pattern, 'feat/{id}-{slug}');
+  assert.equal(inferBranchPattern(['feat/ABC-1-a', 'fix/ABC-2-b', 'feat/ABC-3-c']).pattern, '{type}/{id}-{slug}');
+  assert.equal(inferBranchPattern(['feat/1-a', 'feat/2-b', 'feat/3-c']).pattern, 'feat/{id}-{slug}');
+  assert.equal(inferBranchPattern(['a', 'b']).pattern, null);
+  // Mixed: some branches carry a ticket id, others only a slug; the id-bearing ones show the form.
+  assert.equal(inferBranchPattern(['feat/ABC-1-a', 'feat/XY-2-b', 'feat/tidy-up', 'feat/more-things', 'feat/other']).pattern, 'feat/{id}-{slug}');
+});
+test('conventions: base is where feature merges land', () => {
+  const r = pickBase({
+    develop: ["Merge branch 'feat/ABC-1-x' into develop", 'Merge pull request #9 from org/feat/ABC-2-y', "Merge branch 'fix/ABC-3' into develop"],
+    master: ["Merge branch 'develop' into master", "Merge branch 'develop' into master"],
+  });
+  assert.equal(r.base, 'develop'); assert.equal(r.confident, true);
+  assert.equal(pickBase({ main: [] }).base, null);
+});

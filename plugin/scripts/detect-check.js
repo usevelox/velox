@@ -63,6 +63,18 @@ function pluginDirArgs() {
   return installed.includes(ROOT) ? [] : ['--plugin-dir', ROOT];
 }
 
+// Flux's data folder (where its browser profile lives): ~/.claude/plugins/data/<plugin>-<marketplace>
+// for an installed Flux, or <plugin>-inline for a development copy.
+function pluginDataDir() {
+  const base = path.join(require('os').homedir(), '.claude', 'plugins', 'data');
+  const list = readJson(path.join(require('os').homedir(), '.claude', 'plugins', 'installed_plugins.json'), {});
+  const plugins = list.plugins || list;
+  for (const [k, v] of Object.entries(plugins)) {
+    if (k.startsWith('flux@') && v.some(x => path.resolve(x.installPath) === ROOT)) return path.join(base, k.replace('@', '-'));
+  }
+  return path.join(base, 'flux-inline');
+}
+
 let tickets = [];
 const source = config.tickets.source;
 try {
@@ -79,7 +91,10 @@ try {
     // The prompt goes first: options such as --allowedTools and --mcp-config take several values.
     const cargs = ['-p', prompt, ...pluginDirArgs(), '--model', config.detection.schedule.model || 'haiku',
       '--max-turns', '40', '--allowedTools', 'mcp__playwright', 'Read', 'Write', 'Glob', 'Bash(node:*)'];
-    if (process.env.FLUX_DETECT_MCP_CONFIG) cargs.push('--mcp-config', process.env.FLUX_DETECT_MCP_CONFIG);
+    // A hidden browser on the same Flux profile as the interactive one, so the sign-in is shared.
+    const mcp = process.env.FLUX_DETECT_MCP_CONFIG || JSON.stringify({ mcpServers: { playwright: { command: 'npx',
+      args: ['-y', '@playwright/mcp@latest', '--browser', 'chrome', '--headless', '--user-data-dir', path.join(pluginDataDir(), 'browser')] } } });
+    cargs.push('--strict-mcp-config', '--mcp-config', mcp);
     execFileSync(claudeBin(), cargs, { cwd: dir, stdio: ['ignore', 'ignore', 'pipe'], timeout: 6 * 60 * 1000 });
     const res = readJson(outFile, null);
     if (!res) throw new Error('the portal check wrote no result');

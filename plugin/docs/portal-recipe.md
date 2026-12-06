@@ -10,7 +10,7 @@ themselves; the browser profile remembers the session.
 ```markdown
 # Portal recipe: <portal name, as the developer calls it>
 Address: <URL of the page to start from>
-Browser: <browser tool to use, e.g. Playwright MCP>
+Browser: Flux's built-in browser (or the name of another browser tool the project uses)
 
 ## Signed in?
 <what the page shows when signed in, and what it shows when not (a sign-in form, a redirect)>

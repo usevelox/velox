@@ -11,9 +11,11 @@ argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <s
   `browser`; `tickets.recipe` (default `.flux/portal.md`, relative to the project folder);
   `tickets.writeBack`.
 - The recipe, if it exists (format: `${CLAUDE_PLUGIN_ROOT}/docs/portal-recipe.md`).
-- A browser tool. Use the one the recipe names; Playwright MCP tools (`mcp__playwright__*`) are
-  the default. If none is available, stop and tell the user to add one for this project, e.g.
-  `claude mcp add playwright -- npx -y @playwright/mcp@latest`, then restart Claude Code.
+- A browser. Flux carries its own: the Playwright tools named `mcp__plugin_flux_playwright__*`,
+  which open the user's Chrome with a Flux profile that remembers sign-ins. Use them, or, when
+  they are absent (e.g. in a background check), whichever Playwright browser tools are present. Never ask the user to install or configure a
+  browser tool. If no browser tool responds (e.g. Chrome or Node.js is missing), say plainly what
+  is missing and stop.
 
 ## Hard rules
 - **Never type a password, code or token, and never store one.** If the portal shows a sign-in
@@ -37,7 +39,7 @@ argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <s
 2. Ask the user, with the question prompt where choices fit, where their assigned tickets are
    listed, which status names mean *not started*, *started*, *submitted*, and which belong to
    reviewers. Look at the page to propose answers first ("I see a 'My tasks' view with these
-   columns...").
+   columns...") and ask only what the page does not make clear, following `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`.
 3. Open one ticket together and find its description, comments, attachments, status control and
    comment box.
 4. Write the recipe at `tickets.recipe` in the format of `docs/portal-recipe.md`, show it to the

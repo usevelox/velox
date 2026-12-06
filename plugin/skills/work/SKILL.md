@@ -17,7 +17,7 @@ argument-hint: "[#issue number, issue URL or ticket text to skip selection]"
   It returns the open issues matching `tickets.filter` (by default: assigned to the user), best
   first: priority label, then milestone due date, then oldest.
   - None: say there is nothing assigned and stop (offer to take a pasted ticket instead).
-  - Otherwise ask with the question prompt (`AskUserQuestion`), one question: "Which issue next?",
+  - Otherwise ask with the question prompt (`AskUserQuestion`, rules in `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`), one question: "Which issue next?",
     one choice per issue, the first labelled "(Recommended)". Each choice's label is
     `#<number> <short title>`; its description gives priority, milestone and age in a few words.
     The user may type another number instead.

@@ -18,7 +18,7 @@ reads anything but the ticket list. The developer starts the work with `/flux:wo
   With `browser`, the portal recipe must exist (`/flux:portal teach` first).
 
 ## on
-1. Confirm the schedule with the question prompt (`AskUserQuestion`): how often (every 30 minutes
+1. Confirm the schedule with the question prompt (`AskUserQuestion`, rules in `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`): how often (every 30 minutes
    recommended), which days, which hours (local time). Show what is in `flux.json` first.
 2. Explain in two lines what will be installed and ask for an explicit yes with the question
    prompt ("Install the background check?", choices "Install (Recommended)" / "Not now"):

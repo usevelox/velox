@@ -72,7 +72,8 @@ argument-hint: "[task folder name, default: the most recently clarified task]"
    bigger than the ticket or touches a `modes.sensitive` path or deletes a file; in that case, or
    in `hands-on` and `hybrid`, notify
    (`node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "<task>" "The plan is ready for your approval"`)
-   and ask for approval with Claude Code's question prompt (the `AskUserQuestion` tool). The
+   and ask for approval with Claude Code's question prompt (the `AskUserQuestion` tool, rules in
+   `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`). The
    question names the task and says the plan is in `plan.md`. Choices:
    - "Approve (Recommended)": the plan is final.
    - "Change something": the user says what; revise `plan.md` and ask again.

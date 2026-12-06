@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up Flux for the current project folder. Creates flux.json (repos, build/test/lint/run verbs, git policy, secret references, ticket source, detection options). User-invoked only.
+description: Set up Flux for the current project folder. Learns the project on its own (repos, build/test/lint/run verbs, base branch, commit and branch conventions, accounts, secret paths), asks only what it cannot find out, then writes flux.json. User-invoked only.
 disable-model-invocation: true
 argument-hint: "[project folder, default: current directory]"
 ---
@@ -8,85 +8,140 @@ argument-hint: "[project folder, default: current directory]"
 # /flux:setup — configure Flux for a project
 
 You are configuring Flux for one project folder. A project folder may contain one git repo or
-several side by side. Nothing from any company, stack or ticket system is assumed: everything
-below is asked or detected, then confirmed by the user.
+several side by side. Nothing from any company, stack or ticket system is assumed.
+
+The developer should answer as few questions as possible and understand every one. **Learn
+everything you can first, decide safe defaults yourself, ask only the gaps**, then show what you
+decided on one screen. There is no target number of questions: a well-kept repo may need one,
+an unusual one more. Every question follows `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`.
 
 ## Hard rules
 - **Never read, print or store a secret value.** Config stores only *where* a secret lives:
   an environment variable name, a file path, or a keychain item name.
-- Do not change git state, do not create branches, do not commit. The one exception is adding
-  `.flux/` to `.git/info/exclude` (step 5), a local file that is never committed.
-- Ask with Claude Code's question prompt (the `AskUserQuestion` tool): each question offers
-  choices the user can pick, or they type their own answer. Put your recommendation first and
-  label it "(Recommended)". Group related questions, at most four per prompt. Never ask as a
-  wall of text in chat.
+- Do not change git state, do not create branches, do not commit. The one exception is the local
+  exclude file in step 6, which is never committed.
+- Never ask the developer to install, add or configure a tool, and never show them a command to
+  run for that. Flux carries what it needs (its browser is built in). If something Flux cannot
+  provide is missing (for example no git host login), say in one plain line what is missing and
+  what it stops; do not stop the rest of the setup for it.
+- Do not mention Flux's internal parts (scripts, hooks, config keys, tool names) in questions or in
+  the summary. Speak about what the developer sees: branches, commits, pull requests, tickets.
 
-## Steps
-1. Resolve the project folder: the argument, else the current working directory. If a
-   `flux.json` already exists there, say so, show the summary from step 6 and ask whether to
-   edit it or stop.
-2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/detect.js" "<project folder>"` and read the JSON:
-   repos found, stack and proposed verbs per repo, git remote and branches, base-branch guess,
-   secret-looking paths seen.
-3. Confirm with the user through the question prompt, grouped into a few prompts (project and
-   repos; git policy; commit rules; secrets; tickets and detection), each question with choices
-   and your recommendation first:
-   - Project name.
-   - Repos to include and, for each, the four verbs (build, test, lint, run). Show the detected
-     commands; the user corrects any. A verb may be `null` if the repo has none.
-   - Git policy: mode (`pr` = feature branch + pull request, `branch-only` = push feature branch,
-     no PR, `local-only` = commit locally, never push, `patch` = produce a patch file, never
-     touch the remote), base branch, protected branches, branch name pattern.
-   - Commit: message format, whether AI attribution lines are allowed, whether every commit
-     needs the user's approval (recommend yes), and whether pull requests open as drafts
-     (recommend yes).
-   - Secret paths (globs the agent must never stage) and secret references the project will
-     need (name + where it lives). Explain that values are never written here.
-   - Ticket source: `manual` (the user pastes the ticket), `github` (GitHub Issues), or `browser`
-     (a web portal with no API; after writing `flux.json`, run the *teach* step of
-     `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md` to make its recipe together). For
-     `github`: the repo holding the issues (default: the first repo's GitHub origin), which issues
-     are the user's (default: assigned to them, optional labels), and write-back (`link`
-     recommended: "Closes #n" in the PR only; `status` also posts the end-of-task comment; `none`).
-     Explain that nothing posted ever mentions Flux.
-   - Default mode for new tasks (`ask` recommended: Flux asks per task; or always `hands-on`,
-     `hybrid` or `auto`; see `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`), whether auto mode opens PRs
-     ready for review (default) or as drafts, the sensitive paths that make auto mode pause
-     (show the defaults), and whether to show notifications on this machine (default yes).
-   - Detection: `manual` only, or also `schedule` (Flux checks the ticket source every N minutes
-     during working hours and notifies the user of new tickets; it never starts work by itself).
-     If the user wants `schedule`, after writing `flux.json` run the *on* step of
-     `${CLAUDE_PLUGIN_ROOT}/skills/detect/SKILL.md`, which asks before installing anything.
-   - Accounts: for repos on GitHub, follow `${CLAUDE_PLUGIN_ROOT}/docs/accounts.md` to find which
-     logged-in account pushes each repo. Bind it without asking when only one can; ask once when
-     several can. Settle the commit identity there too.
-4. Write `flux.json` in the project folder with this shape (omit nothing the user answered;
-   defaults fill the rest):
+## 1. Start
+Resolve the project folder: the argument, else the current working directory. If a `flux.json`
+already exists there, show the summary of step 5 built from it and ask: "Keep it (Recommended)" /
+"Change something" / "Start over". A partial or invalid file counts as "Start over" recommended.
+
+## 2. Learn (no questions)
+Run, and read the JSON of each:
+- `node "${CLAUDE_PLUGIN_ROOT}/scripts/detect.js" "<project folder>"`: repos, stack and verbs per
+  repo, long-lived branches, `baseGuess` with `baseConfident` and `baseEvidence`, `commitFormat`
+  (format, confidence, examples) and `branchPattern` learned from the team's history,
+  `aiAttributionSeen`, `prTemplate`, protected-branch guess, secret-looking paths.
+- `node "${CLAUDE_PLUGIN_ROOT}/scripts/accounts.js" --repo "<repo path>" [...]`, one path per repo
+  found (there is no `flux.json` yet; with one, pass the project folder instead): which logged-in git host
+  account can push each repo (see `${CLAUDE_PLUGIN_ROOT}/docs/accounts.md`).
+- Ticket hints: whether `.flux/portal.md` exists (a portal recipe from earlier), and, for a GitHub
+  repo whose account can push, whether the developer has open issues assigned to them
+  (`gh issue list --assignee @me --state open --limit 5`, run as that account per accounts.md).
+- If a verb is missing, look once at the repo's own files (package scripts, Makefile, README,
+  CI workflow) for the command the team uses.
+
+## 3. Decide (no questions)
+Fill everything below yourself; it goes on the summary screen, not into questions.
+
+| Setting | Decide from |
+|---|---|
+| Project name | the folder name |
+| Repos and verbs | detection; a verb the repo does not have is `null` |
+| Git mode | `pr` when a repo has a git host remote an account can push; else `local-only` |
+| Base branch | `baseGuess` when `baseConfident` is true |
+| Protected branches | the long-lived branches found, plus `main` and `master` |
+| Branch pattern | `branchPattern.pattern` when found; else `feat/{id}-{slug}` |
+| Commit format | `commitFormat.format` when its confidence is at least 0.6; else `{type}({scope}): {desc}` |
+| AI attribution lines | off (Flux's work looks like the developer's). If `aiAttributionSeen`, say so on the summary: the team's history has them, and the developer can turn them on |
+| Every commit needs approval | yes (auto and hybrid tasks skip it, see `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`) |
+| Pull requests open as | drafts; auto-mode tasks open them ready for review |
+| Account per repo | the only account that can push it |
+| Commit identity | the repo's own identity; else the active one |
+| Secret paths | the defaults plus every secret-looking path found |
+| Secret references | none now; a task adds one when it needs it |
+| Default mode | `ask` (Flux asks per task: hands-on, hybrid or auto) |
+| Sensitive paths for auto mode | the defaults |
+| Notifications on this machine | on |
+| New-ticket checks | manual; the summary says the developer can turn on regular checks later with `/flux:detect` |
+| Features folder for reports | `features` |
+| flux.json | personal: kept out of git |
+| Write-back for GitHub issues | `link` ("Closes #n" in the pull request, nothing else) |
+
+## 4. Ask only the gaps
+Ask, in as few prompts as possible (related questions together, up to four per prompt), only the
+items below that step 2 and 3 could not settle. Each question says why it is asked; each choice
+says in plain words what happens; add "Explain this to me" wherever a term may be unclear.
+
+- **Where tickets come from**: always asked, because only the developer knows. Recommend what the
+  hints point to: GitHub issues if they have issues assigned there; a web portal if a recipe
+  exists. Choices: "GitHub issues", "A web portal in the browser", "I paste them myself".
+  Example wording: "Where do your tasks arrive? Flux reads new tickets from there and moves them
+  along as you work."
+  - Web portal: also ask **what Flux may change there**, because it is visible to the team:
+    "Nothing, I update it myself", "Move the status (e.g. to In Progress, then Under Review)",
+    "Move the status and add a short comment with the pull request link". Recommend the first
+    for a first project; say that nothing posted ever mentions Flux.
+  - GitHub issues: ask nothing more unless the issues live in a different repo than the code
+    (then ask which).
+- **Base branch**: only when `baseConfident` is false. Name the candidates and the evidence
+  ("develop received 12 feature merges, main none"), recommend the strongest.
+- **Account**: only when several accounts can push a repo, or none can (accounts.md).
+- **Commit identity**: only when accounts.md says to ask.
+- **Verbs**: only when a repo has no build and no test command and none was found in its files:
+  ask for the test command (recommend "None").
+
+If the developer picks "Explain this to me" or answers with a question, explain in two or three
+sentences with an example from this project, then ask the same question again.
+
+## 5. Summary (one screen)
+Show a short plain list, grouped as: project and repos (with each repo's account), how work is
+saved (base branch, branch name example built from the pattern, commit message example built
+from the format, approvals, pull requests), tickets (source and what Flux may change), safety
+(secret paths, protected branches), and the defaults (mode, notifications, checks). Mark learned
+values with "learned from your history". Then ask: "Looks good (Recommended)" /
+"Change something" / "Explain something". For "Change something", ask what to change (they type
+it), apply it, and show the summary again.
+
+## 6. Write
+1. Write `flux.json` in the project folder with this shape (defaults fill anything left out):
    ```json
    {
      "version": 1,
      "project": { "name": "..." },
      "repos": [ { "name": "...", "path": "...", "account": "<git host login, if bound>", "verbs": { "build": "...", "test": "...", "lint": "...", "run": "..." } } ],
      "git": { "mode": "pr", "base": "...", "protected": ["main", "master", "..."], "branchPattern": "feat/{id}-{slug}",
-              "commit": { "format": "{type}({scope}): {desc} [#{id}]", "aiAttribution": false, "needsApproval": true },
-             "pr": { "draft": true } },
-     "secrets": { "paths": ["**/.env", "**/.env.*", ".secrets/**"], "refs": { "EXAMPLE_TOKEN": { "env": "EXAMPLE_TOKEN" } } },
+              "commit": { "format": "{type}({scope}): {desc}", "aiAttribution": false, "needsApproval": true },
+              "pr": { "draft": true } },
+     "secrets": { "paths": ["**/.env", "**/.env.*", ".secrets/**"], "refs": {} },
      "tickets": { "source": "github", "repo": "owner/name", "filter": { "assignee": "@me", "labels": [] }, "writeBack": "link" },
-     "detection": { "options": ["manual", "schedule"], "schedule": { "every": 30, "days": ["mon","tue","wed","thu","fri"], "from": "09:00", "to": "18:00", "model": "haiku" } },
+     "detection": { "options": ["manual"] },
      "report": { "featuresDir": "features", "diagrams": true },
-     "modes": { "default": "ask", "autoPrDraft": false, "sensitive": ["**/migrations/**", "..."] },
+     "modes": { "default": "ask", "autoPrDraft": false },
      "notify": { "machine": true }
    }
    ```
-5. Keep Flux's working files out of git: for each repo, and for the project folder if it is itself
-   a repo, add the line `.flux/` to `<repo>/.git/info/exclude` if it is not there (that file is
-   local and never committed). When the features folder (`report.featuresDir`) or `flux.json`
-   sits inside a repo, add them there too, unless the user wants them shared with the team. For a
-   `browser` ticket source, also add the browser tool's output folder (`.playwright-mcp/`). Then, if the project folder is itself a git repo, ask whether
-   `flux.json` should be committed
-   (shared with the team) or added to `.gitignore` (personal). Do not do either yourself.
-6. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js" "<project folder>"` and show its
-   output. Fix anything it reports.
-7. Tell the user, in four lines, which account pushes each repo, and what is now enforced: which git commands the policy hook will
-   refuse in this folder, that every commit will ask for approval (if chosen), and that secret
-   paths cannot be staged.
+   Ticket source values: `github`, `browser` (web portal), `manual`. Write-back values: `none`,
+   `link`, `status`; for a portal, "move the status" is `link` and "status and comment" is `status`.
+2. Keep Flux's working files out of git: for each repo, and the project folder if it is a repo,
+   add `.flux/` to `<repo>/.git/info/exclude` if absent (local, never committed). Add the
+   features folder and `flux.json` there too when they sit inside a repo, unless the developer
+   chose to share them. For a web portal, also add `.playwright-mcp/` (the browser's scratch
+   folder).
+3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js" "<project folder>"` and fix anything
+   it reports without asking, unless the fix needs a decision.
+
+## 7. Finish
+Tell the developer in at most four lines: Flux is ready; what is now guarded (protected branches
+cannot be pushed to, secret paths cannot be committed, each commit asks first if chosen); and the
+next step:
+- Web portal with no recipe yet: go straight on to the *teach* step of
+  `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md` (Flux opens its own browser; the developer only
+  signs in).
+- Otherwise: "Run /flux:work to pick your next ticket."

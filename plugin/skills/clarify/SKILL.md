@@ -30,7 +30,9 @@ argument-hint: "[task folder name, default: the most recently studied task]"
   first and label it "(Recommended)". Each choice's description says what it means for the
   work in a few words. The user can always type their own answer instead.
 - Each question must stand on its own: the user sees only the prompt, not the study. Name the
-  thing being decided in the question itself.
+  thing being decided in the question itself and, in a few words, why it matters for this task.
+- Follow `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`: plain words, and an "Explain this to me" choice when a term or its
+  effect may be unclear (explain with an example from this ticket, then ask again).
 - Read, do not change code. This stage writes only `decisions.md` and its log entry.
 
 ## Mode
