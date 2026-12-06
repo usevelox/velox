@@ -37,7 +37,9 @@ argument-hint: "[task folder name, default: the most recently approved plan]"
    - `git status --porcelain`. If anything is uncommitted that Flux did not make, stop and ask the
      user what to do with it; never stash or discard it.
    - If the branch named in the plan exists, switch to it (a re-run). Otherwise create it:
-     in `pr` or `branch-only` mode, `git fetch origin <base>` then
+     in `pr` or `branch-only` mode, fetch the base as the repo's bound account (command in
+     `${CLAUDE_PLUGIN_ROOT}/docs/accounts.md`; plain `git fetch origin <base>` when the repo has no
+     binding) then
      `git switch --no-track -c <branch> origin/<base>` (no upstream yet: Ship sets it when it
      pushes, so a push can never land on the base); in `local-only` or `patch` mode, or when there is no
      remote, `git switch -c <branch> <base>`. If the base cannot be fetched, say so and ask.

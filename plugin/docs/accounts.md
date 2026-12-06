@@ -27,14 +27,21 @@ with. Offer the account's private address first:
 Then set it in that repo only: `git -C <repo> config user.name "<name>"` and
 `git -C <repo> config user.email "<email>"`. Never change the global git config.
 
-## Using the bound account (Ship)
-For an `https` GitHub remote, run each push with the bound account's token for that command only:
+## Using the bound account (every command that talks to the remote)
+Use this for `fetch`, `pull` and `push` alike (Implement fetches the base, Ship pushes). It does
+not depend on the system keychain, so it also works in a sandboxed shell that cannot reach it.
+For an `https` GitHub remote, run each such command with the bound account's token for that
+command only:
 ```bash
 GH_TOKEN="$(gh auth token --user <account>)" git -c credential.helper= -c "credential.helper=!gh auth git-credential" push -u origin <branch>
 ```
 and prefix every `gh` command for that repo the same way:
 ```bash
 GH_TOKEN="$(gh auth token --user <account>)" gh pr create ...
+```
+Fetching works the same way:
+```bash
+GH_TOKEN="$(gh auth token --user <account>)" git -c credential.helper= -c "credential.helper=!gh auth git-credential" fetch origin <base>
 ```
 For a GitHub Enterprise host use `GH_ENTERPRISE_TOKEN` and `gh auth token --hostname <host> --user <account>`.
 For an `ssh` remote, push as usual (the SSH key decides) and still prefix `gh` commands.
