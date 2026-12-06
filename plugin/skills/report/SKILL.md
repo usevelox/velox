@@ -68,7 +68,9 @@ argument-hint: "[task folder name, default: the most recently shipped task]"
    write the status comment to `.flux/tasks/<task>/status-comment.md` and post it with
    `node "${CLAUDE_PLUGIN_ROOT}/scripts/tickets-github.js" comment <issue number> <that file>`.
    The comment is in the developer's voice and never mentions Flux
-   (`${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`). Otherwise post nothing.
+   (`${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`). When `tickets.source` is `browser` and
+   `tickets.writeBack` is `status`, post the same comment, with the PR link and how to test,
+   through the *comment* step of `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md`. Otherwise post nothing.
 5. Append a Report entry to the task's `log.md`: report path, index updated, lessons added (count
    and one-line each). End it with `- Task complete.` when the task was shipped.
 6. In chat, at most three lines: the report path, the lessons added (or none), and that the

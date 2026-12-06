@@ -3,9 +3,10 @@
 Runs a developer task from ticket to pull request, with human gates, an enforced git policy and
 no secrets in the plugin. See the project README one level up for the full design.
 
-## This slice (v0.7)
+## This slice (v0.8)
 - `skills/work` — `/flux:work` proposes your next GitHub issue (you pick) and runs the whole cycle on it.
 - `skills/status` — `/flux:status` shows every task: waiting for you, in progress, done (with PR links).
+- `skills/portal` — `/flux:portal teach` makes the recipe for a web portal with no API; Work, Study, Implement, Ship and Report then use it.
 - `skills/setup` — `/flux:setup` writes `flux.json` for a project folder (repos, verbs, git policy, secret refs).
 - `skills/study` — `/flux:study <ticket>` restates the task and lists questions; writes `.flux/tasks/<task>/study.md`,
   then runs on into Clarify and Plan.

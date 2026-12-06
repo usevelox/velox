@@ -1,0 +1,73 @@
+---
+name: portal
+description: Flux ticket source for a web portal with no API, driven in a browser through the project's recipe (.flux/portal.md). "/flux:portal teach" creates the recipe together with the user; the other stages use it to list the user's tickets, read one, move its status and add a comment. Use for "/flux:portal", "teach Flux my portal", or when tickets.source is browser.
+argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <started|submitted> | comment <ticket> <file>]"
+---
+
+# /flux:portal — tickets from a web portal, through a browser
+
+## Inputs
+- `flux.json` via `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`: `tickets.source` must be
+  `browser`; `tickets.recipe` (default `.flux/portal.md`, relative to the project folder);
+  `tickets.writeBack`.
+- The recipe, if it exists (format: `${CLAUDE_PLUGIN_ROOT}/docs/portal-recipe.md`).
+- A browser tool. Use the one the recipe names; Playwright MCP tools (`mcp__playwright__*`) are
+  the default. If none is available, stop and tell the user to add one for this project, e.g.
+  `claude mcp add playwright -- npx -y @playwright/mcp@latest`, then restart Claude Code.
+
+## Hard rules
+- **Never type a password, code or token, and never store one.** If the portal shows a sign-in
+  page, notify (`node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "Flux" "Please sign in to the portal"`),
+  ask the user to sign in in the browser window, and wait for them to say it is done.
+- **Only the developer's own statuses.** Flux sets only the recipe's *Started* and *Submitted*
+  statuses, and only on tickets assigned to the developer. Never a reviewer-only status, never
+  another person's ticket, never a field the recipe does not mention.
+- **Attachments are read in the browser only**: look at screenshots, read documents on the page.
+  Never download or save them. (The browser tool may keep its own page snapshots, e.g. in
+  `.playwright-mcp/`; that folder must be excluded from git, see *teach*.)
+- **Invisible to others** (`${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`): comments are in the
+  developer's voice and never mention Flux.
+- Read the portal; change nothing except the status and comment steps below, and only when
+  `tickets.writeBack` allows them.
+- Never put the portal's address, data or ticket text into any file outside this project.
+
+## teach — make the recipe with the user
+1. Ask the user for the portal's address (or read it from an existing recipe) and open it.
+   If a sign-in page shows, follow the sign-in rule above.
+2. Ask the user, with the question prompt where choices fit, where their assigned tickets are
+   listed, which status names mean *not started*, *started*, *submitted*, and which belong to
+   reviewers. Look at the page to propose answers first ("I see a 'My tasks' view with these
+   columns...").
+3. Open one ticket together and find its description, comments, attachments, status control and
+   comment box.
+4. Write the recipe at `tickets.recipe` in the format of `docs/portal-recipe.md`, show it to the
+   user in a few lines, and ask them to confirm or correct it. Keep portal data out of git: in
+   every repo the project folder sits in or contains, make sure `.git/info/exclude` lists `.flux/`
+   and the browser tool's own output folder (`.playwright-mcp/` for Playwright MCP), adding the
+   lines with the file tools if they are missing.
+5. Set `tickets.source` to `browser` in `flux.json` if it is not already.
+
+## list — the user's open tickets
+Open *My tickets* as the recipe says. Return the tickets in a *not started* or *started* status:
+id, title, status, priority, due date, address. Order: not started before started, then priority,
+then due date, then oldest. Work's Select stage proposes from this list.
+
+## read — one ticket, as `ticket.md`
+Open the ticket. Write its text in the `ticket.md` format of
+`${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`: `# <id> — <title>`, `Source: portal <ticket address>`,
+the fields, the description, then every comment with author and date, oldest first, then one line
+per attachment saying what it shows (read in the browser, not saved). Replace any secret value
+with `[removed by Flux]`.
+
+## status — move the ticket
+Only when `tickets.writeBack` is `link` or `status`. Set the recipe's *Started* or *Submitted*
+status with the recipe's steps, then reload the ticket and confirm the new status shows. If the
+ticket is in a status the recipe does not list as the step before, do not change it; tell the user.
+
+## comment — post a comment
+Only when `tickets.writeBack` is `status`. Post the text of the given file in the comment box,
+then confirm it appears on the ticket.
+
+## After any step
+Append one line to the task's `log.md` when a task is involved: what was read or changed in the
+portal (never the ticket's full text).

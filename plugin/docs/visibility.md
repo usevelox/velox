@@ -12,6 +12,13 @@ Flux is the developer's own tool. What teammates see must read as the developer'
   - `link` (default): the PR description carries "Closes #<n>" (or `Closes owner/name#<n>` when the
     issues live in another repo), so merging the PR closes the issue. Nothing else is posted.
   - `status`: as `link`, and Report posts the status comment to the issue.
+- For a web portal (`tickets.source: browser`), write-back means:
+  - `none`: nothing is changed in the portal.
+  - `link`: the ticket moves to the recipe's *Started* status when coding begins and to
+    *Submitted* when the pull request opens. Statuses owned by reviewers are never set.
+  - `status`: as `link`, plus one comment when the pull request opens: its link and how to test,
+    in the developer's voice.
 - Flux's own working files (`.flux/`) never enter git: Setup adds `.flux/` to the repo's
   `.git/info/exclude` (local, never committed) when the project folder is itself a repo, and the
-  features folder and `flux.json` too unless the user chooses to share them.
+  features folder and `flux.json` too unless the user chooses to share them, and the browser tool's
+  snapshot folder (`.playwright-mcp/`) when a portal is the ticket source: it holds portal pages.

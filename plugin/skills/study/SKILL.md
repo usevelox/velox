@@ -12,6 +12,8 @@ argument-hint: "<#issue number, issue URL, ticket text, or path to a file>"
     `node "${CLAUDE_PLUGIN_ROOT}/scripts/tickets-github.js" get <that reference>` from the project
     folder. Its output (the issue and every comment) is the ticket, and is saved as `ticket.md`
     as it is. The issue number is the ticket id.
+  - When `tickets.source` is `browser`: a ticket id or a portal address. Follow the *read* step
+    of `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md`; its text is saved as `ticket.md`.
   - A path to a file: the file's contents.
   - Otherwise: the argument text. If there is no argument, ask for the ticket.
 - `flux.json` for this project: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"` to

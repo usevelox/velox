@@ -42,7 +42,9 @@ below is asked or detected, then confirmed by the user.
      (recommend yes).
    - Secret paths (globs the agent must never stage) and secret references the project will
      need (name + where it lives). Explain that values are never written here.
-   - Ticket source: `manual` (the user pastes the ticket) or `github` (GitHub Issues). For
+   - Ticket source: `manual` (the user pastes the ticket), `github` (GitHub Issues), or `browser`
+     (a web portal with no API; after writing `flux.json`, run the *teach* step of
+     `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md` to make its recipe together). For
      `github`: the repo holding the issues (default: the first repo's GitHub origin), which issues
      are the user's (default: assigned to them, optional labels), and write-back (`link`
      recommended: "Closes #n" in the PR only; `status` also posts the end-of-task comment; `none`).
@@ -76,7 +78,8 @@ below is asked or detected, then confirmed by the user.
 5. Keep Flux's working files out of git: for each repo, and for the project folder if it is itself
    a repo, add the line `.flux/` to `<repo>/.git/info/exclude` if it is not there (that file is
    local and never committed). When the features folder (`report.featuresDir`) or `flux.json`
-   sits inside a repo, add them there too, unless the user wants them shared with the team. Then, if the project folder is itself a git repo, ask whether
+   sits inside a repo, add them there too, unless the user wants them shared with the team. For a
+   `browser` ticket source, also add the browser tool's output folder (`.playwright-mcp/`). Then, if the project folder is itself a git repo, ask whether
    `flux.json` should be committed
    (shared with the team) or added to `.gitignore` (personal). Do not do either yourself.
 6. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js" "<project folder>"` and show its

@@ -18,7 +18,7 @@ const lines = [
   `Mode: ${c.modes.default === 'ask' ? 'asked per task' : c.modes.default}   Machine notifications: ${c.notify.machine ? 'on' : 'off'}`,
   `Secrets paths: ${c.secrets.paths.join(', ')}`,
   `Secret refs: ${Object.keys(c.secrets.refs).length ? Object.entries(c.secrets.refs).map(([k, v]) => `${k} -> ${v.env ? 'env:' + v.env : v.file ? 'file:' + v.file : 'keychain:' + v.keychain}`).join(', ') : 'none'}`,
-  `Tickets: ${c.tickets.source}${c.tickets.source === 'github' ? ` repo=${c.tickets.repo || '(first repo)'} assignee=${c.tickets.filter.assignee}${c.tickets.filter.labels.length ? ' labels=' + c.tickets.filter.labels.join(',') : ''} writeBack=${c.tickets.writeBack}` : ''}   Detection: ${c.detection.options.join(', ')}`,
+  `Tickets: ${c.tickets.source}${c.tickets.source === 'github' ? ` repo=${c.tickets.repo || '(first repo)'} assignee=${c.tickets.filter.assignee}${c.tickets.filter.labels.length ? ' labels=' + c.tickets.filter.labels.join(',') : ''} writeBack=${c.tickets.writeBack}` : c.tickets.source === 'browser' ? ` recipe=${c.tickets.recipe}${fs.existsSync(path.resolve(found.dir, c.tickets.recipe)) ? '' : ' (missing: run /flux:portal teach)'} writeBack=${c.tickets.writeBack}` : ''}   Detection: ${c.detection.options.join(', ')}`,
   'Repos:',
 ];
 const warn = [];

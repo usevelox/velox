@@ -39,6 +39,8 @@ Auto mode stops, notifies the developer, and asks with the question prompt befor
 - **checks still fail** after Verify's three rounds, or a tool is missing;
 - **the plan is bigger than the ticket**: it changes far more than the ticket describes, or a repo
   the ticket does not involve;
+- **unmerged work needed**: the ticket depends on another branch or PR that is not merged into
+  the base yet;
 - **sensitive areas**: the plan or the code touches a path matching `modes.sensitive` in
   `flux.json` (migrations, CI files, auth and permission code by default), or deletes a file.
 

@@ -20,7 +20,8 @@ const DEFAULTS = {
   },
   secrets: { paths: ['**/.env', '**/.env.*', '.secrets/**', '**/*.pem', '**/*.key'], refs: {} },
   tickets: {
-    source: 'manual',                 // manual | github
+    source: 'manual',                 // manual | github | browser (a web portal, through a recipe)
+    recipe: '.flux/portal.md',        // browser: the portal recipe, relative to the project folder
     repo: '',                         // github: owner/name holding the issues; '' = first repo's origin
     filter: { assignee: '@me', labels: [] },
     writeBack: 'link',                // none | link ("Closes #n" in the PR) | status (also post the status comment)
@@ -83,7 +84,7 @@ function validate(c) {
       errs.push(`repos[${i}].account must be the login of the git host account that pushes this repo`);
   });
   if (typeof c.git.pr.draft !== 'boolean') errs.push('git.pr.draft must be true or false');
-  const sources = ['manual', 'github'];
+  const sources = ['manual', 'github', 'browser'];
   if (!sources.includes(c.tickets.source)) errs.push(`tickets.source must be one of ${sources.join(', ')}`);
   if (c.tickets.repo && !/^[\w.-]+\/[\w.-]+$/.test(c.tickets.repo)) errs.push('tickets.repo must look like owner/name');
   if (!['none', 'link', 'status'].includes(c.tickets.writeBack)) errs.push('tickets.writeBack must be none, link or status');

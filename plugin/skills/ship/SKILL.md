@@ -35,6 +35,10 @@ argument-hint: "[task folder name] [ship anyway]"
   prompt, when it appears, is the approval. If the user declines it, stop and ask what to change; do not retry.
 - No force pushes, no rewriting history, no merging. Ship never merges a pull request.
 - Write PR text for a reviewer who never saw the chat. Never put a secret value in it.
+- **No portal details in PR text.** When tickets come from a portal (`tickets.source: browser`),
+  name the ticket by its id and title only: never the portal's address, a ticket link, or text
+  the portal shows that the ticket does not need. Write the description to its file, check it
+  against this rule, then create the PR; a PR's first version stays in its edit history.
 - **Invisible to others**: follow `${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`. Flux's name appears
   nowhere in commits, branches or PRs.
 
@@ -96,6 +100,8 @@ argument-hint: "[task folder name] [ship anyway]"
   `gh pr edit <number> --body-file <file>`, as each repo's own account.
 - Append a Ship entry to `log.md`: commits (repo, short hash, subject), branches pushed, PR links
   or the links the user must open, anything left out of a commit.
+- When `tickets.source` is `browser` and `tickets.writeBack` is `link` or `status`, move the
+  ticket to its *Submitted* status (*status* step of `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md`).
 - Notify: `node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "<task>" "Pull request opened: <link>"`.
 - In chat, at most four lines: the PR link per repo (or the manual link), and draft or ready.
 - Continue with the Report stage: read and follow `${CLAUDE_PLUGIN_ROOT}/skills/report/SKILL.md`

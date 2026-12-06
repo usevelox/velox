@@ -24,6 +24,10 @@ argument-hint: "[task folder name, default: the most recently clarified task]"
   the scope. Name real files, not guesses. A new file is marked as new.
 - Use the repo's own verbs from `flux.json` for the test plan; do not invent commands. If a verb
   is `null`, say so and say how the change will be checked instead.
+- **Start from the base branch.** Work branches start from `git.base`. If the ticket depends on
+  work that is not merged yet (another open PR), say so in "Risks" and ask the user (in `auto`
+  mode this is a pause, see `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`) whether to wait, build on
+  that branch, or do the ticket without it. Never stack on an unmerged branch silently.
 - Read, do not change code. This stage writes only `plan.md` and its log entry.
 
 ## Steps

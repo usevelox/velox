@@ -163,3 +163,8 @@ test('config: modes and notify validated', () => {
   assert.ok(validate(merge(DEFAULTS, { ...PR, modes: { default: 'turbo' } })).some(e => e.includes('modes.default')));
   assert.ok(validate(merge(DEFAULTS, { ...PR, notify: { machine: 'yes' } })).some(e => e.includes('notify.machine')));
 });
+
+test('config: browser ticket source with a recipe', () => {
+  assert.equal(DEFAULTS.tickets.recipe, '.flux/portal.md');
+  assert.equal(validate(merge(DEFAULTS, { ...PR, tickets: { source: 'browser', writeBack: 'status' } })).length, 0);
+});

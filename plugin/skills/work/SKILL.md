@@ -25,6 +25,9 @@ argument-hint: "[#issue number, issue URL or ticket text to skip selection]"
     `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`.
   - Skip any issue that already has a task folder under `.flux/tasks/` with a log ending
     `Task complete.`, and say so if that empties the list.
+- **`tickets.source` is `browser`** (a web portal): follow the *list* step of
+  `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md`, then ask "Which ticket next?" and the mode in one prompt, the same way
+  as for GitHub (not-started tickets first). If the recipe is missing, run its *teach* step first.
 - **`tickets.source` is `manual`**: ask the user to paste the ticket or give a file path, and
   ask the mode as described in `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`.
 
