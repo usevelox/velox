@@ -1,13 +1,19 @@
 ---
 name: study
 description: Flux stage 3, Study. Reads a ticket (pasted text or a file) and the relevant code in every configured repo, then posts a restatement of what will change and lists candidate questions for the Clarify stage. Use when the user says "study this ticket", "/flux:study", or pastes a task to understand before planning.
-argument-hint: "<ticket text, or path to a file containing it>"
+argument-hint: "<#issue number, issue URL, ticket text, or path to a file>"
 ---
 
 # /flux:study — understand the task before touching code
 
 ## Inputs
-- The ticket: the argument text, or the contents of the file it points to. If neither, ask for it.
+- The ticket, from the argument:
+  - `#142`, `owner/name#142` or a GitHub issue URL: run
+    `node "${CLAUDE_PLUGIN_ROOT}/scripts/tickets-github.js" get <that reference>` from the project
+    folder. Its output (the issue and every comment) is the ticket, and is saved as `ticket.md`
+    as it is. The issue number is the ticket id.
+  - A path to a file: the file's contents.
+  - Otherwise: the argument text. If there is no argument, ask for the ticket.
 - `flux.json` for this project: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"` to
   locate and summarise it. If none exists, stop and tell the user to run `/flux:setup`.
 

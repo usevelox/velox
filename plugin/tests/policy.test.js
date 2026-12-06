@@ -106,3 +106,27 @@ test('config: repos[].account must be a login string', () => {
   assert.equal(validate(merge(DEFAULTS, { ...PR, repos: [{ path: 'api', account: 'someone' }] })).length, 0);
   assert.ok(validate(merge(DEFAULTS, { ...PR, repos: [{ path: 'api', account: 42 }] })).some(e => e.includes('account')));
 });
+
+test('config: tickets defaults and validation', () => {
+  assert.equal(DEFAULTS.tickets.writeBack, 'link');
+  assert.equal(validate(merge(DEFAULTS, { ...PR, tickets: { source: 'github', repo: 'org/app' } })).length, 0);
+  assert.ok(validate(merge(DEFAULTS, { ...PR, tickets: { source: 'jira' } })).some(e => e.includes('tickets.source')));
+  assert.ok(validate(merge(DEFAULTS, { ...PR, tickets: { repo: 'not a slug' } })).some(e => e.includes('tickets.repo')));
+  assert.ok(validate(merge(DEFAULTS, { ...PR, tickets: { writeBack: 'loud' } })).some(e => e.includes('writeBack')));
+});
+
+const { priority, parseRemote } = require('../lib/github');
+test('tickets: priority from labels', () => {
+  const L = (...n) => n.map(name => ({ name }));
+  assert.equal(priority(L('priority: high')), 1);
+  assert.equal(priority(L('P0')), 0);
+  assert.equal(priority(L('bug')), 2.5);
+  assert.equal(priority(L('priority: low')), 3);
+  assert.equal(priority(L('priority: low', 'critical')), 0);
+  assert.equal(priority(L('high-impact')), 2.5);
+});
+test('github: remotes parsed', () => {
+  assert.equal(parseRemote('https://user@github.com/org/app.git').slug, 'org/app');
+  assert.equal(parseRemote('git@github.com:org/app.git').transport, 'ssh');
+  assert.equal(parseRemote('/tmp/remotes/api.git'), null);
+});

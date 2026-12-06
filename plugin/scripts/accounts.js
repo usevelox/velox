@@ -6,44 +6,9 @@
 //   node accounts.js --repo <path> [...]     ad hoc repos, no flux.json needed
 // Prints JSON: { accounts: [{host, login, active}], repos: [{name, path, remote, host, slug,
 //   transport, bound, access: [{login, push}], verdict, suggest}] }
-const { execFileSync } = require('child_process');
 const path = require('path');
 const { findConfig, ConfigError } = require('../lib/config');
-
-function run(cmd, args, opts = {}) {
-  try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim(); }
-  catch (e) { return null; }
-}
-
-function parseRemote(url) {
-  if (!url) return null;
-  let m = url.match(/^https?:\/\/(?:[^@/]+@)?([^/]+)\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/);
-  if (m) return { host: m[1], slug: `${m[2]}/${m[3]}`, transport: 'https' };
-  m = url.match(/^(?:ssh:\/\/)?[^@]+@([^:/]+)[:/]([^/]+)\/([^/]+?)(?:\.git)?\/?$/);
-  if (m) return { host: m[1], slug: `${m[2]}/${m[3]}`, transport: 'ssh' };
-  return null;
-}
-
-function ghAccounts() {
-  const out = run('gh', ['auth', 'status', '--json', 'hosts']);
-  if (!out) return [];
-  try {
-    const hosts = JSON.parse(out).hosts || {};
-    return Object.entries(hosts).flatMap(([host, list]) =>
-      list.filter(a => a.state === 'success').map(a => ({ host, login: a.login, active: !!a.active })));
-  } catch { return []; }
-}
-
-function canPush(host, login, slug) {
-  const token = run('gh', ['auth', 'token', '--hostname', host, '--user', login]);
-  if (!token) return null;
-  const env = { ...process.env };
-  if (host === 'github.com') env.GH_TOKEN = token; else { env.GH_ENTERPRISE_TOKEN = token; env.GH_HOST = host; }
-  const out = run('gh', ['api', `repos/${slug}`, '--jq', '.permissions.push'], { env });
-  if (out === 'true') return true;
-  if (out === 'false') return false;
-  return false; // 404 / no access looks the same to the caller
-}
+const { run, parseRemote, ghAccounts, canPush } = require('../lib/github');
 
 const argv = process.argv.slice(2);
 let repos = [];

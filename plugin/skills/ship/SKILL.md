@@ -34,6 +34,8 @@ argument-hint: "[task folder name] [ship anyway]"
   prompt is the approval. If the user declines it, stop and ask what to change; do not retry.
 - No force pushes, no rewriting history, no merging. Ship never merges a pull request.
 - Write PR text for a reviewer who never saw the chat. Never put a secret value in it.
+- **Invisible to others**: follow `${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`. Flux's name appears
+  nowhere in commits, branches or PRs.
 
 ## Steps (per repo, in the plan's order)
 1. **Commit.**
@@ -62,13 +64,16 @@ argument-hint: "[task folder name] [ship anyway]"
      to paste, and say that a draft must be set by hand if the host supports it.
 5. **Description.** If the repo has a PR template (`.github/pull_request_template.md`,
    `.github/PULL_REQUEST_TEMPLATE.md`, `PULL_REQUEST_TEMPLATE.md`, `docs/pull_request_template.md`,
-   or one under `.github/PULL_REQUEST_TEMPLATE/`), fill in its sections. Otherwise use:
+   or one under `.github/PULL_REQUEST_TEMPLATE/`), fill in its sections, and still add the
+   "Closes" line when write-back allows it. Otherwise use:
    ```markdown
    ## Summary
    <2-3 sentences from plan.md "In short">
 
    ## Ticket
    <id and title, with a link if the ticket has one; "untracked" otherwise>
+   <for a GitHub issue with tickets.writeBack "link" or "status": "Closes #<n>", or
+    "Closes owner/name#<n>" when the issues live in another repo>
 
    ## Changes
    - <file>: <what, one line>

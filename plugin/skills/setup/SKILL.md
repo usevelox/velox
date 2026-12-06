@@ -14,7 +14,8 @@ below is asked or detected, then confirmed by the user.
 ## Hard rules
 - **Never read, print or store a secret value.** Config stores only *where* a secret lives:
   an environment variable name, a file path, or a keychain item name.
-- Do not change git state, do not create branches, do not commit.
+- Do not change git state, do not create branches, do not commit. The one exception is adding
+  `.flux/` to `.git/info/exclude` (step 5), a local file that is never committed.
 - Ask with Claude Code's question prompt (the `AskUserQuestion` tool): each question offers
   choices the user can pick, or they type their own answer. Put your recommendation first and
   label it "(Recommended)". Group related questions, at most four per prompt. Never ask as a
@@ -41,8 +42,12 @@ below is asked or detected, then confirmed by the user.
      (recommend yes).
    - Secret paths (globs the agent must never stage) and secret references the project will
      need (name + where it lives). Explain that values are never written here.
-   - Ticket source for now (`manual` = the user pastes the ticket; adapters come later) and
-     detection options (`manual`, `schedule`, `email`, `webhook`).
+   - Ticket source: `manual` (the user pastes the ticket) or `github` (GitHub Issues). For
+     `github`: the repo holding the issues (default: the first repo's GitHub origin), which issues
+     are the user's (default: assigned to them, optional labels), and write-back (`link`
+     recommended: "Closes #n" in the PR only; `status` also posts the end-of-task comment; `none`).
+     Explain that nothing posted ever mentions Flux.
+   - Detection options (`manual` for now; `schedule`, `email`, `webhook` come later).
    - Accounts: for repos on GitHub, follow `${CLAUDE_PLUGIN_ROOT}/docs/accounts.md` to find which
      logged-in account pushes each repo. Bind it without asking when only one can; ask once when
      several can. Settle the commit identity there too.
@@ -57,12 +62,16 @@ below is asked or detected, then confirmed by the user.
               "commit": { "format": "{type}({scope}): {desc} [#{id}]", "aiAttribution": false, "needsApproval": true },
              "pr": { "draft": true } },
      "secrets": { "paths": ["**/.env", "**/.env.*", ".secrets/**"], "refs": { "EXAMPLE_TOKEN": { "env": "EXAMPLE_TOKEN" } } },
-     "tickets": { "source": "manual" },
+     "tickets": { "source": "github", "repo": "owner/name", "filter": { "assignee": "@me", "labels": [] }, "writeBack": "link" },
      "detection": { "options": ["manual"] },
      "report": { "featuresDir": "features", "diagrams": true }
    }
    ```
-5. If the project folder is itself a git repo, ask whether `flux.json` should be committed
+5. Keep Flux's working files out of git: for each repo, and for the project folder if it is itself
+   a repo, add the line `.flux/` to `<repo>/.git/info/exclude` if it is not there (that file is
+   local and never committed). When the features folder (`report.featuresDir`) or `flux.json`
+   sits inside a repo, add them there too, unless the user wants them shared with the team. Then, if the project folder is itself a git repo, ask whether
+   `flux.json` should be committed
    (shared with the team) or added to `.gitignore` (personal). Do not do either yourself.
 6. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js" "<project folder>"` and show its
    output. Fix anything it reports.

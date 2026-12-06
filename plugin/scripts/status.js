@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+'use strict';
+// Where every task in this project stands, read from its own files (.flux/tasks/*).
+//   node status.js [project folder] [--json]
+// Groups: waiting for the user, in progress, done. Reads only; never changes anything.
+const fs = require('fs');
+const path = require('path');
+const { findConfig, ConfigError } = require('../lib/config');
+
+const args = process.argv.slice(2);
+const asJson = args.includes('--json');
+const start = path.resolve(args.find(a => !a.startsWith('--')) || '.');
+let found;
+try { found = findConfig(start); } catch (e) { console.error(e instanceof ConfigError ? e.message : e.stack); process.exit(1); }
+if (!found) { console.error(`No flux.json found at or above ${start}. Run /flux:setup in the project folder.`); process.exit(1); }
+
+const read = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+const NEXT = { Study: 'Clarify', Clarify: 'Plan', Plan: 'Implement', Implement: 'Verify', Verify: 'Ship', Ship: 'Report', Report: null };
+
+function taskState(dir, name) {
+  const log = read(path.join(dir, 'log.md'));
+  const plan = read(path.join(dir, 'plan.md'));
+  const decisions = read(path.join(dir, 'decisions.md'));
+  const ticket = read(path.join(dir, 'ticket.md'));
+  const entries = [...log.matchAll(/^## (\d{4}-\d{2}-\d{2})(?: (\d{1,2}:\d{2}))? +(\w+)[^\n]*?(?:—|-) *([^\n]*)$/gm)]
+    .map(m => ({ date: m[1], time: m[2] || '', stage: m[3], state: m[4].trim() }));
+  const last = entries[entries.length - 1] || null;
+  const titleLine = (ticket.match(/^# (.+)$/m) || [])[1];
+  const prs = [...new Set((log.match(/https:\/\/[^\s)`>]+\/(?:pull|pull-requests|merge_requests)\/\d+/g) || []))];
+  const t = {
+    task: name, title: titleLine || name, stage: last ? last.stage : 'not started',
+    updated: last ? `${last.date}${last.time ? ' ' + last.time : ''}` : (fs.statSync(dir).mtime.toISOString().slice(0, 10)),
+    prs, group: 'in progress', next: '',
+  };
+  const open = decisions.split(/^## Still open\s*$/m)[1];
+  const openCount = open ? (open.split(/^## /m)[0].match(/^\s*\d+\./gm) || []).length : 0;
+  const planStatus = ((plan.match(/^Status: *(.+)$/m) || [])[1] || '').trim();
+
+  if (/^- Task complete\.?\s*$/m.test(log)) { t.group = 'done'; t.next = prs.length ? `PR: ${prs.join(', ')}` : 'complete'; }
+  else if (openCount && !planStatus) { t.group = 'waiting'; t.next = `answer ${openCount} question${openCount > 1 ? 's' : ''} (Clarify)`; }
+  else if (/^waiting/i.test(planStatus)) { t.group = 'waiting'; t.next = 'approve the plan (Plan)'; }
+  else if (/^stopped/i.test(planStatus)) { t.group = 'waiting'; t.next = 'plan stopped: decide whether to continue'; }
+  else if (last && last.stage === 'Verify' && !/^done/i.test(last.state)) { t.group = 'waiting'; t.next = `checks ${/not verified/i.test(last.state) ? 'not verified' : 'failing'}: fix, or say "ship anyway" (Verify)`; }
+  else if (last && /stopped|waiting/i.test(last.state)) { t.group = 'waiting'; t.next = `${last.stage} ${last.state}`; }
+  else if (last) { t.next = NEXT[last.stage] ? `next: ${NEXT[last.stage]}` : 'next: finish Report'; }
+  else { t.next = 'next: Study'; }
+  return t;
+}
+
+const tasksDir = path.join(found.dir, '.flux', 'tasks');
+const names = fs.existsSync(tasksDir) ? fs.readdirSync(tasksDir).filter(n => fs.statSync(path.join(tasksDir, n)).isDirectory()) : [];
+const tasks = names.map(n => taskState(path.join(tasksDir, n), n)).sort((a, b) => b.updated.localeCompare(a.updated));
+const project = found.config.project.name || path.basename(found.dir);
+
+if (asJson) { console.log(JSON.stringify({ project, tasks }, null, 2)); process.exit(0); }
+if (!tasks.length) { console.log(`${project}: no tasks yet. Start one with /flux:work.`); process.exit(0); }
+const out = [`${project}: ${tasks.length} task${tasks.length > 1 ? 's' : ''}`];
+for (const [group, label] of [['waiting', 'Waiting for you'], ['in progress', 'In progress'], ['done', 'Done']]) {
+  const list = tasks.filter(t => t.group === group);
+  if (!list.length) continue;
+  out.push('', `${label}:`);
+  for (const t of list) out.push(`- ${t.title} [${t.task}] — ${t.next} (${t.updated})`);
+}
+console.log(out.join('\n'));

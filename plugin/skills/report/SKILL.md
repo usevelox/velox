@@ -22,6 +22,8 @@ argument-hint: "[task folder name, default: the most recently shipped task]"
 - Never put a secret value in the report or the notes.
 - **Follow the folder's own conventions.** If the features folder already holds reports or an
   index in another layout (naming, sections, index format), match them instead of the layout below.
+- The report is the developer's record, not part of the change: never stage or commit it, and do
+  not suggest committing it.
 - This stage writes only the report, the index, the notes file and its log entry. It does not
   touch code, commits or pull requests.
 
@@ -62,9 +64,14 @@ argument-hint: "[task folder name, default: the most recently shipped task]"
    for, a part of the code that misleads. One line each:
    `- <lesson> (<task>, <YYYY-MM-DD>)`. Update or remove a line this task proved wrong; never
    duplicate. Often there is nothing to add: then add nothing.
-4. Append a Report entry to the task's `log.md`: report path, index updated, lessons added (count
+4. **Ticket write-back**: when `tickets.source` is `github` and `tickets.writeBack` is `status`,
+   write the status comment to `.flux/tasks/<task>/status-comment.md` and post it with
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/tickets-github.js" comment <issue number> <that file>`.
+   The comment is in the developer's voice and never mentions Flux
+   (`${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`). Otherwise post nothing.
+5. Append a Report entry to the task's `log.md`: report path, index updated, lessons added (count
    and one-line each). End it with `- Task complete.` when the task was shipped.
-5. In chat, at most three lines: the report path, the lessons added (or none), and that the
+6. In chat, at most three lines: the report path, the lessons added (or none), and that the
    task is complete (or what is still pending).
 
 ## Diagrams

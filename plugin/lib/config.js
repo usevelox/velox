@@ -19,7 +19,12 @@ const DEFAULTS = {
     pr: { draft: true },              // Ship opens pull requests as drafts unless set to false
   },
   secrets: { paths: ['**/.env', '**/.env.*', '.secrets/**', '**/*.pem', '**/*.key'], refs: {} },
-  tickets: { source: 'manual' },
+  tickets: {
+    source: 'manual',                 // manual | github
+    repo: '',                         // github: owner/name holding the issues; '' = first repo's origin
+    filter: { assignee: '@me', labels: [] },
+    writeBack: 'link',                // none | link ("Closes #n" in the PR) | status (also post the status comment)
+  },
   detection: { options: ['manual'] },
   report: { featuresDir: 'features', diagrams: true },
 };
@@ -69,6 +74,11 @@ function validate(c) {
       errs.push(`repos[${i}].account must be the login of the git host account that pushes this repo`);
   });
   if (typeof c.git.pr.draft !== 'boolean') errs.push('git.pr.draft must be true or false');
+  const sources = ['manual', 'github'];
+  if (!sources.includes(c.tickets.source)) errs.push(`tickets.source must be one of ${sources.join(', ')}`);
+  if (c.tickets.repo && !/^[\w.-]+\/[\w.-]+$/.test(c.tickets.repo)) errs.push('tickets.repo must look like owner/name');
+  if (!['none', 'link', 'status'].includes(c.tickets.writeBack)) errs.push('tickets.writeBack must be none, link or status');
+  if (!Array.isArray(c.tickets.filter.labels)) errs.push('tickets.filter.labels must be an array of label names');
   if (!Array.isArray(c.secrets.paths)) errs.push('secrets.paths must be an array of globs');
   for (const [name, ref] of Object.entries(c.secrets.refs || {})) {
     if (!ref || typeof ref !== 'object' || !(ref.env || ref.file || ref.keychain))

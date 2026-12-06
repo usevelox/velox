@@ -76,7 +76,7 @@ Every gate can be approved from any configured channel: the session, the dashboa
 | **Webhook** | The ticket system calls a URL when a task is created or assigned. GitHub, Jira, Azure DevOps and Bitbucket all offer this; a self-built portal can add one. Because Flux runs on the user's machine, the URL must reach it: a tunnel (e.g. Cloudflare Tunnel or ngrok) or a small relay. | Sources with webhooks and a user willing to expose a URL |
 | **Schedule** | Flux checks the source on a schedule the user picks: a fixed **interval** (every N minutes) or a **cron** expression (e.g. start of each workday). Can be paused or stopped at any time from the command, the dashboard or Telegram, leaving the other options running. | Any source, including browser-driven portals |
 | **Email** | Flux reads the notification email the ticket system sends and reacts to "assigned to you". **Gmail is the default provider.** Work mailboxes that cannot be connected can forward those mails to a Gmail the user owns. | Sources that email but have no API |
-| **Manual** | The user runs `/flux work` or sends "next" on Telegram. Always available. | Everyone; the fallback |
+| **Manual** | The user runs `/flux:work` or sends "next" on Telegram. Always available. | Everyone; the fallback |
 
 Options are independent: any combination can be on, and each can be switched off without touching the others. Whatever detects the task, the result is the same: a notification on every enabled channel and, if the user chose it, the cycle starts.
 
@@ -89,7 +89,8 @@ Options are independent: any combination can be on, and each can be switched off
 5. **Files are the source of truth.** The dashboard reads and edits the config file; it never holds its own copy.
 6. **Local first.** Everything runs on the developer's machine, on their Claude subscription. That keeps a signed-in browser reachable for ticket systems that have no API.
 7. **Everything the agent does leaves a human-readable trail** a reviewer who never saw the chat can follow.
-8. **This file is updated with every feature change.**
+8. **Invisible to others by default.** Flux is the developer's own tool. Its name never appears in anything teammates see (commits, branches, pull requests, ticket comments); whatever is posted goes out from the developer's account, in their voice, and only does what a developer would normally do (e.g. "Closes #142" in a PR). Flux's working files stay out of git (`.git/info/exclude`, never committed). A project can opt in to more (e.g. posting the status comment automatically).
+9. **This file is updated with every feature change.**
 
 ## Components
 
@@ -113,7 +114,11 @@ Options are independent: any combination can be on, and each can be switched off
 | Stack detection → four verbs (`scripts/detect.js`) | **done** | node/pnpm/yarn/bun, dotnet, go, rust, python, maven, gradle, make; proposes base branch and secret-looking paths |
 | Ticket adapter: custom portal via browser | planned | First instance: Mohamed's work portal |
 | Ticket adapter: email, Gmail first | planned | Official Gmail connector (search, get message, filters, forward). Provider-agnostic interface so Microsoft 365 can follow for users who may connect it |
-| Ticket adapters: GitHub Issues, Jira, Azure DevOps, Bitbucket | planned | GitHub first (cheapest) |
+| Ticket adapter: GitHub Issues (`scripts/tickets-github.js`) | **done, verified on a real repo** | `/flux:study #142` (or `owner/name#142`, or the issue URL) reads the issue and every comment into `ticket.md`; issues are read as the repo's bound account. Verified 2026-12-06 on a private sandbox repository: issue to draft PR end to end |
+| Select stage + `/flux:work` | **done, verified on a real repo** (selection list; the pick prompt itself needs an interactive run) | lists the user's open issues (`tickets.filter`, default assigned to them) best first: priority label, milestone due date, oldest; proposes the top few through the question prompt, the user picks; then the whole cycle runs; resumes a task already started |
+| `/flux:status` (`scripts/status.js`) | **done, verified** | every task in the project grouped into waiting for you (questions to answer, plan to approve, failing or unverified checks), in progress (next stage) and done (PR links), read from the task files; `--json` for the dashboard later |
+| Invisible to others (`docs/visibility.md`) | **done, verified** | Flux's name appears in no commit, branch, PR or ticket comment; write-back per `tickets.writeBack`: `link` (default, "Closes #n" only), `status` (also posts the end comment in the developer's voice), `none`; `.flux/`, the features folder and `flux.json` kept out of git through `.git/info/exclude` |
+| Ticket adapters: Jira, Azure DevOps, Bitbucket | planned | after the owner's portal |
 | Pipelines: detect, watch, feed failures back | planned | observe mode |
 | Pipelines: trigger on demand; generate a starter pipeline | planned | trigger / manage modes |
 | Channel: Telegram via Claude Code Channels | planned | |
@@ -152,6 +157,8 @@ Options are independent: any combination can be on, and each can be switched off
 - 2026-12-05 (Ship): Pull requests open as drafts (`git.pr.draft`, default true), so the developer looks first and teammates are not pinged early. The description fills the repo's PR template when there is one, else Flux's layout (summary, ticket, changes, how to test, checks run, related PRs). GitHub PRs are opened with `gh` now; other hosts get the push and a link, adapters later. One PR per repo, linked to each other with the merge order. Ship refuses unverified work unless the user says "ship anyway", stages files by name only, and never switches git or `gh` accounts. A passing Verify flows on into Ship, whose commit approval is the gate. Version 0.4.0.
 - 2026-12-05 (accounts): A developer often has a work and a personal account on one machine. Flux detects which account can push each repo, binds it once in `flux.json`, and never asks again; it asks only when several accounts can push. Pushes and `gh` calls use that account's token for the one command, so the machine's active account never changes. Commit identity is set per repo (never globally) when the bound account is not the active one. Non-GitHub hosts and SSH remotes keep git's own credentials for now. Part of 0.4.0.
 - 2026-12-05 (Report + Learn): The report is for a lead or tester, one page in plain language, saved in the project's features folder (outside the repos, never in a PR) with an index; diagrams are Mermaid in Markdown, so they render on GitHub and in editors and stay diffable. The PR description stays the reviewer's document. Ticket status updates wait for the ticket adapters; until then the report carries a ready-to-paste comment. Stage 10 (Learn) is folded into Report: project lessons go to `.flux/notes.md`, read by Study and Verify. With this the cycle runs from a pasted ticket to a report. Version 0.5.0.
+- 2026-12-06 (tickets in): While waiting for a real ticket, GitHub Issues came first because it can be tested end to end now and most public users are on GitHub. The user's issues are those assigned to them; Select proposes the best few (priority label, milestone due date, oldest) and the user picks; automatic picking comes with scheduled runs. **Invisible by default** (new principle 8): the owner pointed out that a developer should not look, to their team, as if an outside tool did the job, so Flux never names itself in anything others see, posts only from the developer's account in their voice, and by default only adds "Closes #n" to the PR. A private sandbox repository (`useflux/flux-sandbox`, a tiny todo app with three issues) was created to test against GitHub. First full run on 2026-12-06: issue #1 went through every stage to a real draft PR as the bound personal account while the work account stayed active; `npm test` 9/9; zero mentions of Flux in the PR or commit. Gap found and fixed: in a single-repo project the features folder sits inside the repo, so Setup now excludes it too. `/flux:status` added in the same version. Version 0.6.0.
+- 2026-12-06 (command names): The owner asked for `/flux-status` style names. Claude Code names every plugin command `plugin:command`, so a dash form is not possible for a plugin. A single `/flux` command with a word after it (`/flux status`) was built and worked, but the owner chose to **keep the standard `/flux:<command>` shape**; the single entry point was removed.
 
 ## Trying the current slice
 
@@ -172,7 +179,7 @@ not run. `/flux:setup` and `/flux:study "<ticket text>"` are the commands to sta
 
 Where things stand on 2026-12-05:
 - Done and verified: policy hook (live), secrets hook, config + setup, detection, study. All in `plugin/`.
-- Done, not yet tried by the owner: clarify, plan, implement, verify, ship, report + learn, account binding, ticket.md and log.md (v0.5.0). First test: replay an already-shipped
+- Verified end to end on the sandbox repository (2026-12-06, v0.6.0): GitHub issue to draft PR through every stage, real `gh` PR as the bound account. Still to see live with the owner: the interactive prompts (Select pick, Clarify questions, plan approval, commit approval) and the Verify fix loop. First test: replay an already-shipped
   ticket on the replica and compare.
 - The owner tests next on a replica of his real project, outside this folder (its location is in the
   owner's session memory, not here). The replica needs `/flux:setup` first; the owner's own secret files
@@ -184,8 +191,9 @@ Next slices, in order, each discussed with the owner before building (see `CLAUD
 1. ~~Clarify~~, ~~Plan~~, ~~Implement + Verify~~, ~~Ship~~, ~~Report + Learn~~: built 2026-12-05;
    the whole cycle waits for the owner's test on a real ticket (replica), which also exercises the
    real GitHub PR path and the Verify fix loop for the first time.
-2. **GitHub Issues as a ticket source** (`/flux:study #142`), recommended before going live.
-3. Go live: name, licence, public repository, directory submission (see the decisions log).
+2. ~~GitHub Issues as a ticket source, Select, `/flux:work`~~: built and verified on the sandbox 2026-12-06.
+3. ~~`/flux:status`~~: built 2026-12-06. **Mac notification** when Flux needs the user or finishes: discuss first.
+4. Go live: name, licence, public repository, directory submission (see the decisions log).
 Then the owner's portal and Jira adapters, detection options, Telegram channel, dashboard.
 
 Working style the owner expects: short developer-meeting discussion with opinions and choices

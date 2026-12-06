@@ -1,0 +1,38 @@
+---
+name: work
+description: Flux's main command. Picks the next ticket (Select: proposes the best few of the user's open issues and lets them choose), then runs the whole cycle on it: Study, Clarify, Plan, Implement, Verify, Ship, Report. Use when the user says "/flux:work", "work on the next ticket" or "what should I work on".
+argument-hint: "[#issue number, issue URL or ticket text to skip selection]"
+---
+
+# /flux:work — take the next ticket from start to pull request
+
+## Inputs
+- `flux.json` via `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`. If none exists, stop and
+  tell the user to run `/flux:setup`.
+- An argument, if given, is the ticket: skip Select and go to Study with it.
+
+## Select (stage 2)
+- **`tickets.source` is `github`**: run
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/tickets-github.js" list --limit 4` from the project folder.
+  It returns the open issues matching `tickets.filter` (by default: assigned to the user), best
+  first: priority label, then milestone due date, then oldest.
+  - None: say there is nothing assigned and stop (offer to take a pasted ticket instead).
+  - Otherwise ask with the question prompt (`AskUserQuestion`), one question: "Which issue next?",
+    one choice per issue, the first labelled "(Recommended)". Each choice's label is
+    `#<number> <short title>`; its description gives priority, milestone and age in a few words.
+    The user may type another number instead.
+  - Skip any issue that already has a task folder under `.flux/tasks/` with a log ending
+    `Task complete.`, and say so if that empties the list.
+- **`tickets.source` is `manual`**: ask the user to paste the ticket or give a file path.
+
+## Then
+Run the Study stage with the chosen ticket: read and follow
+`${CLAUDE_PLUGIN_ROOT}/skills/study/SKILL.md`. Each stage hands on to the next (Clarify, Plan,
+which waits for approval, Implement, Verify, Ship, which asks before each commit, Report).
+If a task folder for the chosen issue already exists, continue from its last finished stage
+(read its `log.md`) instead of starting over.
+
+## Rules
+- Nothing Flux posts or names mentions Flux; see principle "Invisible to others" in
+  `${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`.
+- Selecting writes nothing to the ticket system.
