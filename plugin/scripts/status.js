@@ -22,6 +22,8 @@ function taskState(dir, name) {
   const plan = read(path.join(dir, 'plan.md'));
   const decisions = read(path.join(dir, 'decisions.md'));
   const ticket = read(path.join(dir, 'ticket.md'));
+  let mode = null;
+  try { mode = JSON.parse(read(path.join(dir, 'task.json')) || 'null')?.mode || null; } catch { /* no mode yet */ }
   const entries = [...log.matchAll(/^## (\d{4}-\d{2}-\d{2})(?: (\d{1,2}:\d{2}))? +(\w+)[^\n]*?(?:—|-) *([^\n]*)$/gm)]
     .map(m => ({ date: m[1], time: m[2] || '', stage: m[3], state: m[4].trim() }));
   const last = entries[entries.length - 1] || null;
@@ -30,7 +32,7 @@ function taskState(dir, name) {
   const t = {
     task: name, title: titleLine || name, stage: last ? last.stage : 'not started',
     updated: last ? `${last.date}${last.time ? ' ' + last.time : ''}` : (fs.statSync(dir).mtime.toISOString().slice(0, 10)),
-    prs, group: 'in progress', next: '',
+    prs, mode, group: 'in progress', next: '',
   };
   const open = decisions.split(/^## Still open\s*$/m)[1];
   const openCount = open ? (open.split(/^## /m)[0].match(/^\s*\d+\./gm) || []).length : 0;
@@ -59,6 +61,6 @@ for (const [group, label] of [['waiting', 'Waiting for you'], ['in progress', 'I
   const list = tasks.filter(t => t.group === group);
   if (!list.length) continue;
   out.push('', `${label}:`);
-  for (const t of list) out.push(`- ${t.title} [${t.task}] — ${t.next} (${t.updated})`);
+  for (const t of list) out.push(`- ${t.title} [${t.task}${t.mode ? ', ' + t.mode : ''}] — ${t.next} (${t.updated})`);
 }
 console.log(out.join('\n'));

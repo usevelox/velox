@@ -30,8 +30,9 @@ argument-hint: "[task folder name] [ship anyway]"
   left out and mentioned to the user.
 - **AI attribution follows `git.commit.aiAttribution`**: when it is `false`, no co-author or
   "generated with" line in commits, PR titles or PR descriptions.
-- The git guard asks the user before each commit when `needsApproval` is on: that permission
-  prompt is the approval. If the user declines it, stop and ask what to change; do not retry.
+- The git guard asks the user before each commit when `needsApproval` is on, except in `auto`
+  and `hybrid` tasks (`task.json`), where the user chose to let Flux commit: that permission
+  prompt, when it appears, is the approval. If the user declines it, stop and ask what to change; do not retry.
 - No force pushes, no rewriting history, no merging. Ship never merges a pull request.
 - Write PR text for a reviewer who never saw the chat. Never put a secret value in it.
 - **Invisible to others**: follow `${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`. Flux's name appears
@@ -58,7 +59,8 @@ argument-hint: "[task folder name] [ship anyway]"
      description instead of opening another. Otherwise write the description to
      `.flux/tasks/<task>/pr-<repo>.md` and run
      `gh pr create --base <base> --head <branch> --title "<commit subject>" --body-file <that file>`,
-     adding `--draft` when `git.pr.draft` is true.
+     adding `--draft` when the task's mode calls for a draft (`git.pr.draft`, or
+     `modes.autoPrDraft` in auto mode; see `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`).
    - **Other hosts** (Bitbucket, Azure DevOps, GitLab and the rest): pushing is all Ship does.
      Give the user the host's "new pull request" link for the branch and the description file
      to paste, and say that a draft must be set by hand if the host supports it.
@@ -94,6 +96,7 @@ argument-hint: "[task folder name] [ship anyway]"
   `gh pr edit <number> --body-file <file>`, as each repo's own account.
 - Append a Ship entry to `log.md`: commits (repo, short hash, subject), branches pushed, PR links
   or the links the user must open, anything left out of a commit.
+- Notify: `node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "<task>" "Pull request opened: <link>"`.
 - In chat, at most four lines: the PR link per repo (or the manual link), and draft or ready.
 - Continue with the Report stage: read and follow `${CLAUDE_PLUGIN_ROOT}/skills/report/SKILL.md`
   for this task, unless the user asked to stop after shipping.

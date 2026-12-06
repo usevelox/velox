@@ -130,3 +130,36 @@ test('github: remotes parsed', () => {
   assert.equal(parseRemote('git@github.com:org/app.git').transport, 'ssh');
   assert.equal(parseRemote('/tmp/remotes/api.git'), null);
 });
+
+// Modes: auto and hybrid tasks commit without the prompt; hands-on and unknown branches still ask;
+// the hard rules hold in every mode.
+const withMode = (mode, state = {}) => ({ ...ctx(PR, state), taskMode: () => mode });
+test('modes: hands-on or no task still asks before commit', () => {
+  assert.equal(d('git commit -m "x"', withMode('hands-on')), 'ask');
+  assert.equal(d('git commit -m "x"', withMode(null)), 'ask');
+});
+test('modes: auto and hybrid commit without the prompt', () => {
+  assert.equal(d('git commit -m "x"', withMode('auto')), 'allow');
+  assert.equal(d('git commit -m "x"', withMode('hybrid')), 'allow');
+});
+test('modes: auto never lifts the hard rules', () => {
+  assert.equal(d('git commit -m "x"', withMode('auto', { branch: 'develop' })), 'deny');
+  assert.equal(d('git push origin develop', withMode('auto')), 'deny');
+  assert.equal(d('git add .env', withMode('auto')), 'deny');
+  assert.equal(d('git commit -m "x" -m "Co-Authored-By: Claude <a@b>"', withMode('auto')), 'deny');
+});
+test('modes: taskModeFor reads the task of the current branch', () => {
+  const fs = require('fs'), os = require('os'), p = require('path');
+  const { taskModeFor } = require('../lib/config');
+  const root = fs.mkdtempSync(p.join(os.tmpdir(), 'flux-mode-'));
+  fs.mkdirSync(p.join(root, '.flux/tasks/3-x'), { recursive: true });
+  fs.writeFileSync(p.join(root, '.flux/tasks/3-x/task.json'), JSON.stringify({ mode: 'auto', branches: { app: 'feat/3-x' } }));
+  assert.equal(taskModeFor(root, 'feat/3-x'), 'auto');
+  assert.equal(taskModeFor(root, 'feat/other'), null);
+  assert.equal(taskModeFor(root, null), null);
+});
+test('config: modes and notify validated', () => {
+  assert.equal(DEFAULTS.modes.default, 'ask');
+  assert.ok(validate(merge(DEFAULTS, { ...PR, modes: { default: 'turbo' } })).some(e => e.includes('modes.default')));
+  assert.ok(validate(merge(DEFAULTS, { ...PR, notify: { machine: 'yes' } })).some(e => e.includes('notify.machine')));
+});

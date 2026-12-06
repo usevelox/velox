@@ -28,6 +28,9 @@ argument-hint: "[task folder name, default: the most recently approved plan]"
   docs, and tell the user.
 - Follow the repo's existing style and patterns (naming, structure, error handling, tests).
 - Do not edit `flux.json` unless the plan lists it.
+- **Auto mode** (`task.json`): if the code turns out to need a `modes.sensitive` path or a file
+  deletion the approved plan did not list, pause: notify and ask, as in
+  `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`.
 
 ## Steps
 1. **Prepare each repo the plan touches**, in the plan's order:

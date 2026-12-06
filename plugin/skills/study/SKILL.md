@@ -33,6 +33,8 @@ argument-hint: "<#issue number, issue URL, ticket text, or path to a file>"
 2. Name the task folder. With an explicit ticket id: `<id>-<slug>` (e.g. `142-recurring-schedules`).
    Without one: the slug alone, 3–5 words from the title (e.g. `health-endpoint-build-version`), and
    the study says the task is untracked. Never invent an id from the title.
+   Write `.flux/tasks/<task>/task.json` with the mode (passed on by Work, named by the user, or
+   asked now) as described in `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`.
    Save the ticket as `.flux/tasks/<task>/ticket.md`, unchanged, in the format given in
    `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md` (any secret value in it is replaced, never kept).
 3. For each repo in `flux.json`, find the code the task touches. Prefer a read-only exploration

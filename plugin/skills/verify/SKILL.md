@@ -37,8 +37,9 @@ argument-hint: "[task folder name, default: the task being implemented]"
 2. If everything passes, go to step 4.
 3. On a failure: read the error, find the cause, fix it within scope, and run that repo's verbs
    again from the start. That is one round. **After three rounds that still fail**, stop fixing:
-   explain in plain words what still fails, the likely cause, and what you tried, then ask the
-   user with the question prompt (`AskUserQuestion`): "Let me try another approach", "I'll fix
+   explain in plain words what still fails, the likely cause, and what you tried, notify
+   (`node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "<task>" "Checks are failing and need you"`),
+   then ask the user with the question prompt (`AskUserQuestion`): "Let me try another approach", "I'll fix
    it myself", or "Stop here". In a run with no one to ask, stop and record it.
 4. Append a Verify entry to `log.md` (format in `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`): every
    command run with passed or failed and a short reason, each fix made, pre-existing failures,

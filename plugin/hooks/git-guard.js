@@ -5,7 +5,7 @@
 const path = require('path');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
-const { findConfig } = require('../lib/config');
+const { findConfig, taskModeFor } = require('../lib/config');
 const { evaluate } = require('../lib/policy');
 
 let input = '';
@@ -21,6 +21,7 @@ process.stdin.on('end', () => {
   const ctx = {
     cwd,
     findConfig,
+    taskMode: taskModeFor,
     realpath(p) { try { return fs.realpathSync(p); } catch { return p; } },
     currentBranch(dir) {
       try { const b = execFileSync('git', ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); return b || null; }

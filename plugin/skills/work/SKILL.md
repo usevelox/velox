@@ -21,12 +21,15 @@ argument-hint: "[#issue number, issue URL or ticket text to skip selection]"
     one choice per issue, the first labelled "(Recommended)". Each choice's label is
     `#<number> <short title>`; its description gives priority, milestone and age in a few words.
     The user may type another number instead.
+  - In the same prompt, ask the mode (second question), as described in
+    `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`.
   - Skip any issue that already has a task folder under `.flux/tasks/` with a log ending
     `Task complete.`, and say so if that empties the list.
-- **`tickets.source` is `manual`**: ask the user to paste the ticket or give a file path.
+- **`tickets.source` is `manual`**: ask the user to paste the ticket or give a file path, and
+  ask the mode as described in `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`.
 
 ## Then
-Run the Study stage with the chosen ticket: read and follow
+Run the Study stage with the chosen ticket and mode: read and follow
 `${CLAUDE_PLUGIN_ROOT}/skills/study/SKILL.md`. Each stage hands on to the next (Clarify, Plan,
 which waits for approval, Implement, Verify, Ship, which asks before each commit, Report).
 If a task folder for the chosen issue already exists, continue from its last finished stage

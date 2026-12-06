@@ -47,6 +47,10 @@ below is asked or detected, then confirmed by the user.
      are the user's (default: assigned to them, optional labels), and write-back (`link`
      recommended: "Closes #n" in the PR only; `status` also posts the end-of-task comment; `none`).
      Explain that nothing posted ever mentions Flux.
+   - Default mode for new tasks (`ask` recommended: Flux asks per task; or always `hands-on`,
+     `hybrid` or `auto`; see `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`), whether auto mode opens PRs
+     ready for review (default) or as drafts, the sensitive paths that make auto mode pause
+     (show the defaults), and whether to show notifications on this machine (default yes).
    - Detection options (`manual` for now; `schedule`, `email`, `webhook` come later).
    - Accounts: for repos on GitHub, follow `${CLAUDE_PLUGIN_ROOT}/docs/accounts.md` to find which
      logged-in account pushes each repo. Bind it without asking when only one can; ask once when
@@ -64,7 +68,9 @@ below is asked or detected, then confirmed by the user.
      "secrets": { "paths": ["**/.env", "**/.env.*", ".secrets/**"], "refs": { "EXAMPLE_TOKEN": { "env": "EXAMPLE_TOKEN" } } },
      "tickets": { "source": "github", "repo": "owner/name", "filter": { "assignee": "@me", "labels": [] }, "writeBack": "link" },
      "detection": { "options": ["manual"] },
-     "report": { "featuresDir": "features", "diagrams": true }
+     "report": { "featuresDir": "features", "diagrams": true },
+     "modes": { "default": "ask", "autoPrDraft": false, "sensitive": ["**/migrations/**", "..."] },
+     "notify": { "machine": true }
    }
    ```
 5. Keep Flux's working files out of git: for each repo, and for the project folder if it is itself

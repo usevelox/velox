@@ -73,6 +73,10 @@ argument-hint: "[task folder name, default: the most recently shipped task]"
    and one-line each). End it with `- Task complete.` when the task was shipped.
 6. In chat, at most three lines: the report path, the lessons added (or none), and that the
    task is complete (or what is still pending).
+7. In `auto` and `hybrid` tasks, then add the closing summary from
+   `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`: "Questions I answered for you", one short line each
+   (question → answer), how the plan was approved, and any pause. Put the same list in the
+   Report entry of `log.md`.
 
 ## Diagrams
 Use Mermaid code blocks (```` ```mermaid ````), which GitHub and most Markdown viewers draw.

@@ -86,7 +86,10 @@ function evaluateGit(args, cwd, ctx, fullCommand) {
         const hits = secretHits(ctx.changedFiles(dir).map(rel), secret);
         if (hits.length) return deny(`commit -a would include secret paths: ${hits.join(', ')}`);
       }
-      if (g.commit.needsApproval) return { decision: 'ask', reason: 'Flux: this project requires your approval before every commit.' };
+      // Auto and hybrid tasks commit without the prompt; every rule above still applies.
+      const mode = ctx.taskMode ? ctx.taskMode(root, b) : null;
+      if (g.commit.needsApproval && mode !== 'auto' && mode !== 'hybrid')
+        return { decision: 'ask', reason: 'Flux: this project requires your approval before every commit.' };
       return null;
     }
     case 'add': case 'stage': {

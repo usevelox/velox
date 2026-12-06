@@ -33,6 +33,15 @@ argument-hint: "[task folder name, default: the most recently studied task]"
   thing being decided in the question itself.
 - Read, do not change code. This stage writes only `decisions.md` and its log entry.
 
+## Mode
+Read the mode from `task.json` (`${CLAUDE_PLUGIN_ROOT}/docs/modes.md`):
+- `hands-on`: as below, every judgment call goes to the user.
+- `hybrid`: ask the user only the **big** questions; answer the routine ones yourself.
+- `auto`: ask nothing; answer every question with your recommendation.
+Questions you answer go under "Decided by Flux (<mode> mode)" in `decisions.md`, one line each
+with the reason. When you ask, notify first:
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "<task>" "<n> questions are waiting for you"`.
+
 ## Steps
 1. Sort the study's candidate questions into **settled from the code** and **judgment calls**.
    Settle the first group now by reading the code.
@@ -52,6 +61,9 @@ argument-hint: "[task folder name, default: the most recently studied task]"
    ## Decided by the user
    1. <question in plain words>: **<answer>**. <what it means for the work, one line>
 
+   ## Decided by Flux (<mode> mode)
+   1. <question>: **<answer>**. <why this was the recommendation, one line>
+
    ## Settled from the code (the user may overrule)
    1. <question>: **<answer>** (`<file path>`)
 
@@ -69,6 +81,7 @@ argument-hint: "[task folder name, default: the most recently studied task]"
    for Clarify alone. Otherwise stop and say what must be answered first.
 
 ## When the question prompt is unavailable
-In a run with no one to answer (a headless session, a scheduled run), do not guess. Write
+In a run with no one to answer (a headless session, a scheduled run), do not guess the questions
+the mode says the user must answer (all of them in `hands-on`, the big ones in `hybrid`). Write
 `decisions.md` with the settled answers and every judgment call under "Still open", say that
 Clarify is waiting for answers, and stop.

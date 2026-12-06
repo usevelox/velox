@@ -3,7 +3,7 @@
 Runs a developer task from ticket to pull request, with human gates, an enforced git policy and
 no secrets in the plugin. See the project README one level up for the full design.
 
-## This slice (v0.6)
+## This slice (v0.7)
 - `skills/work` — `/flux:work` proposes your next GitHub issue (you pick) and runs the whole cycle on it.
 - `skills/status` — `/flux:status` shows every task: waiting for you, in progress, done (with PR links).
 - `skills/setup` — `/flux:setup` writes `flux.json` for a project folder (repos, verbs, git policy, secret refs).
@@ -20,6 +20,8 @@ no secrets in the plugin. See the project README one level up for the full desig
   denies staging secret paths, asks before each commit when configured. Inert where no `flux.json` exists.
 - `scripts/detect.js`, `scripts/check-config.js` — stack detection and config check used by the skills.
 - `scripts/tickets-github.js` — list, read and comment on GitHub issues as the bound account.
+- `docs/modes.md` — hands-on, hybrid and auto modes, when auto pauses, the closing summary.
+- `scripts/notify.js` — a notification on macOS, Windows or Linux at each moment Flux needs you.
 - `docs/visibility.md` — nothing Flux posts names Flux; write-back modes; working files kept out of git.
 - `scripts/accounts.js`, `docs/accounts.md` — which logged-in account pushes each repo; bound once, used per command.
 - `lib/` — shared config loader and the pure policy function; `tests/` — `node --test` (from the plugin folder).

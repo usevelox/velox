@@ -27,7 +27,16 @@ const DEFAULTS = {
   },
   detection: { options: ['manual'] },
   report: { featuresDir: 'features', diagrams: true },
+  modes: {
+    default: 'ask',                   // ask (each task) | hands-on | hybrid | auto
+    autoPrDraft: false,               // auto mode opens the PR ready for review unless set to true
+    sensitive: ['**/migrations/**', '**/*.sql', '.github/workflows/**', '**/*pipeline*.yml',
+      '**/Dockerfile', '**/*auth*/**', '**/*permission*/**', '**/*security*/**'],
+  },
+  notify: { machine: true },          // a notification on the developer's machine at each gate
 };
+
+const MODES = ['hands-on', 'hybrid', 'auto'];
 
 function merge(base, over) {
   if (Array.isArray(base) || Array.isArray(over)) return over === undefined ? base : over;
@@ -79,6 +88,9 @@ function validate(c) {
   if (c.tickets.repo && !/^[\w.-]+\/[\w.-]+$/.test(c.tickets.repo)) errs.push('tickets.repo must look like owner/name');
   if (!['none', 'link', 'status'].includes(c.tickets.writeBack)) errs.push('tickets.writeBack must be none, link or status');
   if (!Array.isArray(c.tickets.filter.labels)) errs.push('tickets.filter.labels must be an array of label names');
+  if (![...MODES, 'ask'].includes(c.modes.default)) errs.push(`modes.default must be ask, ${MODES.join(', ')}`);
+  if (!Array.isArray(c.modes.sensitive)) errs.push('modes.sensitive must be an array of globs');
+  if (typeof c.notify.machine !== 'boolean') errs.push('notify.machine must be true or false');
   if (!Array.isArray(c.secrets.paths)) errs.push('secrets.paths must be an array of globs');
   for (const [name, ref] of Object.entries(c.secrets.refs || {})) {
     if (!ref || typeof ref !== 'object' || !(ref.env || ref.file || ref.keychain))
@@ -87,4 +99,19 @@ function validate(c) {
   return errs;
 }
 
-module.exports = { FILE, DEFAULTS, ConfigError, findConfig, validate, merge };
+// The mode of the task working on `branch`, from .flux/tasks/*/task.json under the project root.
+function taskModeFor(root, branch) {
+  if (!branch) return null;
+  const dir = path.join(root, '.flux', 'tasks');
+  let names = [];
+  try { names = fs.readdirSync(dir); } catch { return null; }
+  for (const n of names) {
+    try {
+      const t = JSON.parse(fs.readFileSync(path.join(dir, n, 'task.json'), 'utf8'));
+      if (t && MODES.includes(t.mode) && Object.values(t.branches || {}).includes(branch)) return t.mode;
+    } catch { /* no task.json or unreadable: not this task */ }
+  }
+  return null;
+}
+
+module.exports = { FILE, DEFAULTS, MODES, ConfigError, findConfig, validate, merge, taskModeFor };
