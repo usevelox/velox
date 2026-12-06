@@ -168,3 +168,25 @@ test('config: browser ticket source with a recipe', () => {
   assert.equal(DEFAULTS.tickets.recipe, '.flux/portal.md');
   assert.equal(validate(merge(DEFAULTS, { ...PR, tickets: { source: 'browser', writeBack: 'status' } })).length, 0);
 });
+
+const { inHours, newTickets } = require('../lib/detect');
+test('detect: working hours, including overnight windows', () => {
+  const s = { days: ['sun', 'mon', 'tue', 'wed', 'thu'], from: '09:00', to: '18:00' };
+  assert.equal(inHours(s, new Date(2026, 11, 6, 10, 0)), true);   // Sunday 10:00
+  assert.equal(inHours(s, new Date(2026, 11, 6, 18, 0)), false);  // Sunday 18:00, window closed
+  assert.equal(inHours(s, new Date(2026, 11, 4, 10, 0)), false);  // Friday
+  const night = { days: ['mon'], from: '22:00', to: '06:00' };
+  assert.equal(inHours(night, new Date(2026, 11, 7, 23, 0)), true);  // Monday 23:00
+  assert.equal(inHours(night, new Date(2026, 11, 8, 5, 0)), true);   // Tuesday 05:00, Monday's night
+  assert.equal(inHours(night, new Date(2026, 11, 8, 23, 0)), false); // Tuesday night
+});
+test('detect: new tickets skip seen ones and existing task folders', () => {
+  const t = [{ id: 1 }, { id: 2 }, { id: 'T-7' }, { id: 'T-8' }];
+  assert.deepEqual(newTickets(t, ['1'], ['2-thing', 'T-8-x']).map(x => x.id), ['T-7']);
+});
+test('config: detection schedule validated', () => {
+  assert.equal(validate(merge(DEFAULTS, PR)).length, 0);
+  assert.ok(validate(merge(DEFAULTS, { ...PR, detection: { schedule: { every: 1 } } })).some(e => e.includes('every')));
+  assert.ok(validate(merge(DEFAULTS, { ...PR, detection: { schedule: { days: ['funday'] } } })).some(e => e.includes('days')));
+  assert.ok(validate(merge(DEFAULTS, { ...PR, detection: { schedule: { from: '9am' } } })).some(e => e.includes('from')));
+});

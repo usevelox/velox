@@ -53,7 +53,10 @@ below is asked or detected, then confirmed by the user.
      `hybrid` or `auto`; see `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`), whether auto mode opens PRs
      ready for review (default) or as drafts, the sensitive paths that make auto mode pause
      (show the defaults), and whether to show notifications on this machine (default yes).
-   - Detection options (`manual` for now; `schedule`, `email`, `webhook` come later).
+   - Detection: `manual` only, or also `schedule` (Flux checks the ticket source every N minutes
+     during working hours and notifies the user of new tickets; it never starts work by itself).
+     If the user wants `schedule`, after writing `flux.json` run the *on* step of
+     `${CLAUDE_PLUGIN_ROOT}/skills/detect/SKILL.md`, which asks before installing anything.
    - Accounts: for repos on GitHub, follow `${CLAUDE_PLUGIN_ROOT}/docs/accounts.md` to find which
      logged-in account pushes each repo. Bind it without asking when only one can; ask once when
      several can. Settle the commit identity there too.
@@ -69,7 +72,7 @@ below is asked or detected, then confirmed by the user.
              "pr": { "draft": true } },
      "secrets": { "paths": ["**/.env", "**/.env.*", ".secrets/**"], "refs": { "EXAMPLE_TOKEN": { "env": "EXAMPLE_TOKEN" } } },
      "tickets": { "source": "github", "repo": "owner/name", "filter": { "assignee": "@me", "labels": [] }, "writeBack": "link" },
-     "detection": { "options": ["manual"] },
+     "detection": { "options": ["manual", "schedule"], "schedule": { "every": 30, "days": ["mon","tue","wed","thu","fri"], "from": "09:00", "to": "18:00", "model": "haiku" } },
      "report": { "featuresDir": "features", "diagrams": true },
      "modes": { "default": "ask", "autoPrDraft": false, "sensitive": ["**/migrations/**", "..."] },
      "notify": { "machine": true }

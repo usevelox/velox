@@ -26,7 +26,10 @@ const DEFAULTS = {
     filter: { assignee: '@me', labels: [] },
     writeBack: 'link',                // none | link ("Closes #n" in the PR) | status (also post the status comment)
   },
-  detection: { options: ['manual'] },
+  detection: {
+    options: ['manual'],              // manual | schedule (email, webhook later)
+    schedule: { every: 30, days: ['mon', 'tue', 'wed', 'thu', 'fri'], from: '09:00', to: '18:00', model: 'haiku' },
+  },
   report: { featuresDir: 'features', diagrams: true },
   modes: {
     default: 'ask',                   // ask (each task) | hands-on | hybrid | auto
@@ -92,6 +95,12 @@ function validate(c) {
   if (![...MODES, 'ask'].includes(c.modes.default)) errs.push(`modes.default must be ask, ${MODES.join(', ')}`);
   if (!Array.isArray(c.modes.sensitive)) errs.push('modes.sensitive must be an array of globs');
   if (typeof c.notify.machine !== 'boolean') errs.push('notify.machine must be true or false');
+  const sch = c.detection.schedule, DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  if (!Array.isArray(c.detection.options) || c.detection.options.some(o => !['manual', 'schedule'].includes(o)))
+    errs.push('detection.options may contain manual and schedule (email and webhook are not built yet)');
+  if (!Number.isInteger(sch.every) || sch.every < 5 || sch.every > 1440) errs.push('detection.schedule.every must be minutes between 5 and 1440');
+  if (!Array.isArray(sch.days) || !sch.days.length || sch.days.some(d => !DAYS.includes(d))) errs.push(`detection.schedule.days must list days from ${DAYS.join(', ')}`);
+  for (const k of ['from', 'to']) if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(sch[k] || '')) errs.push(`detection.schedule.${k} must be HH:MM (24h)`);
   if (!Array.isArray(c.secrets.paths)) errs.push('secrets.paths must be an array of globs');
   for (const [name, ref] of Object.entries(c.secrets.refs || {})) {
     if (!ref || typeof ref !== 'object' || !(ref.env || ref.file || ref.keychain))

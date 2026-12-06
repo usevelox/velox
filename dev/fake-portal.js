@@ -2,7 +2,8 @@
 'use strict';
 // A fake ticket portal with no API, for testing Flux's browser ticket source.
 //   node dev/fake-portal.js [port] [--signed-out]
-// Pages: / (sign-in or redirect), /my-tasks, /tasks/<id> (status dropdown, comment box), /audit (JSON of changes).
+// Pages: / (sign-in or redirect), /my-tasks, /tasks/<id> (status dropdown, comment box), /audit (JSON of changes),
+// /admin/add?title=...&text=... (test helper: a new ticket assigned to the developer).
 const http = require('http');
 const port = Number(process.argv[2]) || 4791;
 let signedIn = !process.argv.includes('--signed-out');
@@ -30,6 +31,11 @@ const form = req => new Promise(r => { let b = ''; req.on('data', d => { b += d;
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
   const send = (code, html, type = 'text/html') => { res.writeHead(code, { 'Content-Type': type }); res.end(html); };
+  if (url.pathname === '/admin/add') { // test helper: a new ticket assigned to the developer
+    const n = 100 + tickets.length + 1, id = `T-${n}`;
+    tickets.unshift({ id, title: url.searchParams.get('title') || 'New task', status: 'New', priority: 'Medium', due: '', assignee: ME, by: 'Team Lead', description: url.searchParams.get('text') || '', comments: [], attachments: [] });
+    return send(200, JSON.stringify({ added: id }), 'application/json');
+  }
   if (url.pathname === '/audit') return send(200, JSON.stringify({ tickets: tickets.map(t => ({ id: t.id, status: t.status, comments: t.comments.length })), audit }, null, 2), 'application/json');
   if (!signedIn && url.pathname !== '/signin') return send(200, page('Sign in', '<form method="post" action="/signin"><label>Email <input name="email"></label> <label>Password <input name="password" type="password"></label> <button>Sign in</button></form>'));
   if (url.pathname === '/signin' && req.method === 'POST') { signedIn = true; res.writeHead(302, { Location: '/my-tasks' }); return res.end(); }

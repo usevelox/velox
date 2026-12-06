@@ -54,9 +54,19 @@ const names = fs.existsSync(tasksDir) ? fs.readdirSync(tasksDir).filter(n => fs.
 const tasks = names.map(n => taskState(path.join(tasksDir, n), n)).sort((a, b) => b.updated.localeCompare(a.updated));
 const project = found.config.project.name || path.basename(found.dir);
 
-if (asJson) { console.log(JSON.stringify({ project, tasks }, null, 2)); process.exit(0); }
-if (!tasks.length) { console.log(`${project}: no tasks yet. Start one with /flux:work.`); process.exit(0); }
+// Detection: is the project watched, and what did the last check find?
+const det = found.config.detection, seenFile = path.join(found.dir, '.flux', 'detect', 'seen.json');
+let watching = null;
+if (det.options.includes('schedule')) {
+  let last = ''; try { last = JSON.parse(fs.readFileSync(seenFile, 'utf8')).lastCheck || ''; } catch { /* never checked */ }
+  const ev = read(path.join(found.dir, '.flux', 'detect', 'events.md')).trim().split('\n').filter(l => l.startsWith('- ')).pop() || '';
+  watching = `Watching ${found.config.tickets.source} every ${det.schedule.every} min, ${det.schedule.days.join('/')} ${det.schedule.from}-${det.schedule.to}` +
+    (last ? `; last check ${last}` : '; no check yet') + (ev ? ` (${ev.replace(/^- \S+ \S+ /, '')})` : '');
+}
+if (asJson) { console.log(JSON.stringify({ project, watching, tasks }, null, 2)); process.exit(0); }
+if (!tasks.length) { console.log(`${project}: no tasks yet. Start one with /flux:work.${watching ? '\n' + watching : ''}`); process.exit(0); }
 const out = [`${project}: ${tasks.length} task${tasks.length > 1 ? 's' : ''}`];
+if (watching) out.push(watching);
 for (const [group, label] of [['waiting', 'Waiting for you'], ['in progress', 'In progress'], ['done', 'Done']]) {
   const list = tasks.filter(t => t.group === group);
   if (!list.length) continue;
