@@ -7,8 +7,9 @@ there, so someone who never saw the chat can follow the whole task.
 | File | Written by | Holds |
 |---|---|---|
 | `ticket.md` | Study | The ticket exactly as given, with its id, title and where it came from |
-| `study.md` | Study | What the task means, the code it touches, candidate questions |
-| `decisions.md` | Clarify | The user's answers, what the code settled, what is still open |
+| `study.md` | Study | The ticket in plain words (kind of work, the writer's likely intent, today vs after, where, done when), the code it touches, candidate questions |
+| `decisions.md` | Clarify | The user's answers, what the code settled, what Flux assumed, what waits for the ticket's writer, what is still open |
+| `writer-questions.md` | Clarify | The message to the ticket's writer, in the developer's voice, when the developer could not answer a big question (only then) |
 | `plan.md` | Plan | Changes per repo, order of work, test plan, risks; its `Status:` line |
 | `log.md` | every stage | The running record of what Flux did, in plain language |
 | `pr-<repo>.md` | Ship | The pull request description per repo |

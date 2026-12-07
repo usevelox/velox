@@ -1,6 +1,6 @@
 ---
 name: study
-description: Flux stage 3, Study. Reads a ticket (pasted text or a file) and the relevant code in every configured repo, then posts a restatement of what will change and lists candidate questions for the Clarify stage. Use when the user says "study this ticket", "/flux:study", or pastes a task to understand before planning.
+description: Flux stage 3, Study. Reads a ticket (pasted text or a file) and the relevant code in every configured repo, explains the ticket to the developer in plain words (kind of work, what the writer wants, today vs after, where, done when) and checks they understand it, then lists candidate questions for the Clarify stage. Use when the user says "study this ticket", "/flux:study", or pastes a task to understand before planning.
 argument-hint: "<#issue number, issue URL, ticket text, or path to a file>"
 ---
 
@@ -43,7 +43,18 @@ argument-hint: "<#issue number, issue URL, ticket text, or path to a file>"
    subagent for wide searches; read the key files yourself. Note entry points, data models,
    existing tests, and anything that already does part of the job.
 4. Write `.flux/tasks/<task>/study.md` under the project folder, with these sections:
-   - **Task, in plain words** (2–4 sentences, no class names)
+   - **In plain words**: the explanation of the ticket for a developer who may not know the
+     feature, the writer or the reason behind it. No class names, no jargon; short lines:
+     - *Kind of work*: bug fix (something worked, or should work, and does not), improvement
+       (something that exists works better or differently), new feature, or cleanup (no
+       visible change). Add the clue in the ticket or code that shows it ("the ticket says it
+       worked last week, so it is a bug").
+     - *What the writer wants, and why*: Flux's reading of the intention, starting with "Most
+       likely". Never present it as fact; say what in the ticket points to it.
+     - *Today*: what a user sees or can do now, from the code (or the bug as described).
+     - *After*: what they will see or can do when this is done.
+     - *Where*: the screens or places a user meets it, then the parts of the code, in words.
+     - *Done when*: how anyone can tell it is finished.
    - **What will change** (per repo, per layer)
    - **Relevant code** (file paths, one line each on why)
    - **Rules and edge cases found** in the ticket or code
@@ -52,10 +63,26 @@ argument-hint: "<#issue number, issue URL, ticket text, or path to a file>"
    - **Risks / larger than it looks?** (say plainly if the task is bigger than described or
      depends on unfinished work)
    Append a Study entry to `.flux/tasks/<task>/log.md` (format in the same document).
-5. In chat, post at most five short lines: the task in one sentence; how big it really is
-   (as described / bigger, and why in a few words); how many questions wait for Clarify; the
-   main risk if any; the path of `study.md`. Do not repeat the questions or the file in chat:
+5. In chat, show the **In plain words** section as written (it may take more than five lines),
+   then at most three short lines: how big it really is (as described / bigger, and why in a few
+   words), the main risk if any, and the path of `study.md`. Do not repeat the questions in chat:
    the Clarify stage asks them one prompt at a time with choices. Do not start implementing.
-6. Continue with the Clarify stage now: read and follow
+6. **Check the developer understands the ticket** (`hands-on` and `hybrid`; in `auto` skip this,
+   the explanation stays in `study.md` and Report's closing summary links it). Ask with the
+   question prompt, rules in `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`: "Is this ticket clear
+   to you? Clarify's questions only make sense once it is." Choices:
+   - "Clear, go on (Recommended)".
+   - "Explain it more simply": explain again in fewer, plainer words with an everyday example
+     of a user meeting it, then ask again.
+   - "Show me where this is": name each place with the file and line and say in one line what
+     happens there; if the project's app is already running on this machine, offer to open the
+     page in Flux's browser. Then ask again.
+   - "This reading looks wrong": ask what they understand differently (they type it), fix the
+     study, show the corrected **In plain words**, and ask again.
+   A typed question gets a plain answer, then the same check. Stop after the developer says it is
+   clear. Record the outcome in the Study entry of `log.md` ("Developer confirmed the ticket is
+   clear", or what was corrected). With no one to answer (a headless run), skip the check and say
+   so in the log.
+7. Continue with the Clarify stage now: read and follow
    `${CLAUDE_PLUGIN_ROOT}/skills/clarify/SKILL.md` for this task folder, unless the user asked
    for the study alone. Clarify flows on into Plan, which waits for the user's approval before Implement.

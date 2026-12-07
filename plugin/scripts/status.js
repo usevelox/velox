@@ -37,8 +37,11 @@ function taskState(dir, name) {
   const open = decisions.split(/^## Still open\s*$/m)[1];
   const openCount = open ? (open.split(/^## /m)[0].match(/^\s*\d+\./gm) || []).length : 0;
   const planStatus = ((plan.match(/^Status: *(.+)$/m) || [])[1] || '').trim();
+  const writer = decisions.split(/^## Waiting for the writer\s*$/m)[1];
+  const writerCount = writer ? (writer.split(/^## /m)[0].match(/^\s*\d+\./gm) || []).length : 0;
 
   if (/^- Task complete\.?\s*$/m.test(log)) { t.group = 'done'; t.next = prs.length ? `PR: ${prs.join(', ')}` : 'complete'; }
+  else if (writerCount && !planStatus) { t.group = 'waiting'; t.next = `waiting for the ticket writer's reply (${writerCount} question${writerCount > 1 ? 's' : ''}): paste it, or say "go on without it" (Clarify)`; }
   else if (openCount && !planStatus) { t.group = 'waiting'; t.next = `answer ${openCount} question${openCount > 1 ? 's' : ''} (Clarify)`; }
   else if (/^waiting/i.test(planStatus)) { t.group = 'waiting'; t.next = 'approve the plan (Plan)'; }
   else if (/^stopped/i.test(planStatus)) { t.group = 'waiting'; t.next = 'plan stopped: decide whether to continue'; }

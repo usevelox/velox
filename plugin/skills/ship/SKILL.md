@@ -71,7 +71,7 @@ argument-hint: "[task folder name] [ship anyway]"
 5. **Description.** If the repo has a PR template (`.github/pull_request_template.md`,
    `.github/PULL_REQUEST_TEMPLATE.md`, `PULL_REQUEST_TEMPLATE.md`, `docs/pull_request_template.md`,
    or one under `.github/PULL_REQUEST_TEMPLATE/`), fill in its sections, and still add the
-   "Closes" line when write-back allows it. Otherwise use:
+   "Closes" line when write-back allows it, and the points to confirm (below) when there are any. Otherwise use:
    ```markdown
    ## Summary
    <2-3 sentences from plan.md "In short">
@@ -89,6 +89,10 @@ argument-hint: "[task folder name] [ship anyway]"
 
    ## Checks run
    - <each Verify command and its result>
+
+   ## Points to confirm
+   <only when plan.md lists assumptions: each one as the developer would write it ("I assumed
+    attachments are listed newest first; happy to change it"); otherwise leave the section out>
 
    ## Related pull requests
    <links to this task's PRs in other repos and the order to merge them, or "None">

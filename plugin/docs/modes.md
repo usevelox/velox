@@ -25,6 +25,9 @@ the question prompt "How do you want to run this task?" with the three modes. Pu
 In a run with no one to ask, use `modes.default`, or `hands-on` when that is `ask`.
 
 ## Big questions (hybrid asks these; auto answers them itself)
+The developer may not know an answer: big questions offer "I don't know, ask the writer" (the
+task waits for the writer's reply); routine ones take Flux's likely answer, listed to confirm later.
+
 A question is big when the answer changes what users see or can do, the task's scope, stored data
 or its shape, security or permissions, or something hard to undo. Everything else (naming, where
 code lives, which existing pattern to follow, edge-case wording) is routine.
@@ -53,7 +56,10 @@ Hybrid pauses the same way at Verify (it is already asking for the plan).
 ## The closing summary (auto and hybrid)
 At the end, Report adds to its chat summary a short list headed "Questions I answered for you":
 each question in a few words and the answer chosen, then "Plan approved by you" or "Plan approved
-automatically", and any pause and how it was resolved. The same list goes into the Report entry
+automatically", and any pause and how it was resolved. In auto mode it starts with one line on
+what the ticket was (kind of work and the writer's likely intent, from `study.md`) so the
+developer understands it before reviewing the PR. In every mode it ends with the assumptions to
+confirm with the writer, if any. The same list goes into the Report entry
 of `log.md`.
 
 ## Notifications

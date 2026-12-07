@@ -33,7 +33,13 @@ argument-hint: "[task folder name, default: the most recently studied task]"
   thing being decided in the question itself and, in a few words, why it matters for this task.
 - Follow `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`: plain words, and an "Explain this to me" choice when a term or its
   effect may be unclear (explain with an example from this ticket, then ask again).
-- Read, do not change code. This stage writes only `decisions.md` and its log entry.
+- **When the developer does not know the answer.** The developer may not know what the ticket's
+  writer meant. Every **big** question (`${CLAUDE_PLUGIN_ROOT}/docs/modes.md`) that goes to the
+  user carries the choice "I don't know, ask the writer" (it counts toward the four). On a
+  routine question, an answer such as "I don't know" or "no idea" means: take your recommended
+  choice and record it under "Assumed (confirm with the writer)". A "?" still means "explain".
+- Read, do not change code. This stage writes only `decisions.md`, `writer-questions.md` and its
+  log entry.
 
 ## Mode
 Read the mode from `task.json` (`${CLAUDE_PLUGIN_ROOT}/docs/modes.md`):
@@ -55,7 +61,19 @@ with the reason. When you ask, notify first:
    ask which and record their answer instead.
 4. If an answer opens a new question that blocks planning, ask it in one more prompt. Do not
    go round more than twice; anything still unclear after that goes under "Still open".
-5. Write `.flux/tasks/<task>/decisions.md`:
+5. **Questions for the writer.** If the developer chose "I don't know, ask the writer" on any
+   question, write `.flux/tasks/<task>/writer-questions.md`: one short message in the developer's
+   own voice to the person who wrote the ticket (by the name the ticket shows, else "Hi"), that
+   quotes the ticket line in doubt and asks each question with its likely choices, so the writer
+   can answer in one line each. No mention of Flux, no tool talk. Show the message in chat ready
+   to copy, then ask with the question prompt how to send it:
+   - "I'll send it myself (Recommended)";
+   - "Post it on the ticket for me", offered only when `tickets.source` is `github` (a comment on
+     the issue, as the repo's bound account per `${CLAUDE_PLUGIN_ROOT}/docs/accounts.md`) or
+     `browser` (the recipe's comment step in `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md`).
+     Post exactly the message shown, once, and log where it went.
+   Those questions go under "Waiting for the writer" in `decisions.md`.
+6. Write `.flux/tasks/<task>/decisions.md`:
    ```markdown
    # Decisions: <task folder name>
    Date: <YYYY-MM-DD>
@@ -69,6 +87,13 @@ with the reason. When you ask, notify first:
    ## Settled from the code (the user may overrule)
    1. <question>: **<answer>** (`<file path>`)
 
+   ## Assumed (confirm with the writer)
+   1. <routine question the developer could not answer>: **<Flux's likely answer>**. <why>
+
+   ## Waiting for the writer
+   1. <big question sent to the writer>: <the likely choices>. Sent: <by the developer | posted on the ticket>
+   <or "None">
+
    ## Scope changes
    <anything the answers added to or removed from the task, or "None">
 
@@ -76,11 +101,23 @@ with the reason. When you ask, notify first:
    <questions that still block planning, or "None">
    ```
    Append a Clarify entry to `log.md` (format in `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`).
-6. In chat, post at most three short lines: how many questions were decided, any scope
+7. In chat, post at most three short lines: how many questions were decided, any scope
    change, and the path of `decisions.md`.
-7. If "Still open" is "None", continue with the Plan stage now: read and follow
-   `${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md` for this task folder, unless the user asked
-   for Clarify alone. Otherwise stop and say what must be answered first.
+8. If "Still open" and "Waiting for the writer" are both "None", continue with the Plan stage
+   now: read and follow `${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md` for this task folder,
+   unless the user asked for Clarify alone. Otherwise stop, notify
+   (`notify.js "<task>" "Waiting for the ticket writer"` when that is the reason), and say what
+   must be answered first. The log entry's state is "waiting for the writer" in that case.
+
+## When the writer replies
+Clarify runs again when the task resumes (`/flux:work`, `/flux:clarify`, or the developer pastes
+the reply). First look for the reply yourself: for a GitHub issue run `tickets-github.js get` and
+read comments newer than `writer-questions.md`; for a portal, the recipe's *read* step. Otherwise
+use what the developer pasted. Move each answered question from "Waiting for the writer" to
+"Decided by the writer" (add that section, one line each with the answer), add the reply to
+`ticket.md` under a "Replies" heading, and continue with Plan once nothing waits. If the developer
+says to go on without the reply, take your recommended choice for each waiting question and move
+it to "Assumed (confirm with the writer)".
 
 ## When the question prompt is unavailable
 In a run with no one to answer (a headless session, a scheduled run), do not guess the questions

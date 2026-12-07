@@ -13,8 +13,10 @@ argument-hint: "[task folder name, default: the most recently clarified task]"
   whose `decisions.md` changed most recently. If several are equally likely, ask which one with
   the question prompt.
 - `study.md` and `decisions.md` from that folder. If `decisions.md` is missing, run the Clarify
-  stage first (`${CLAUDE_PLUGIN_ROOT}/skills/clarify/SKILL.md`). If its "Still open" section
-  lists anything, stop and say which questions block the plan.
+  stage first (`${CLAUDE_PLUGIN_ROOT}/skills/clarify/SKILL.md`). If its "Still open" or
+  "Waiting for the writer" section lists anything, stop and say which questions block the plan
+  (for the writer's: that the task resumes when the reply arrives, or when the developer says to
+  go on without it).
 - Decisions override the study wherever they differ.
 
 ## Rules
@@ -56,6 +58,9 @@ argument-hint: "[task folder name, default: the most recently clarified task]"
 
    ## Out of scope
    <things noticed but not part of this task, or "None">
+
+   ## Assumptions to confirm
+   <each answer under "Assumed (confirm with the writer)" in decisions.md, one line; or "None">
 
    ## Risks
    <what could break, data or migration concerns, how to roll back; or "None">

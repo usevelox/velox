@@ -77,8 +77,11 @@ argument-hint: "[task folder name, default: the most recently shipped task]"
    task is complete (or what is still pending).
 7. In `auto` and `hybrid` tasks, then add the closing summary from
    `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`: "Questions I answered for you", one short line each
-   (question → answer), how the plan was approved, and any pause. Put the same list in the
-   Report entry of `log.md`.
+   (question → answer), how the plan was approved, and any pause; in `auto`, first one line on
+   what the ticket was (from `study.md` "In plain words"). Put the same list in the Report entry
+   of `log.md`.
+8. In every mode, if `decisions.md` lists assumptions to confirm, end with them under "To confirm
+   with the ticket's writer", one line each (they are also in the PR's "Points to confirm").
 
 ## Diagrams
 Use Mermaid code blocks (```` ```mermaid ````), which GitHub and most Markdown viewers draw.
