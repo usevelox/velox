@@ -1,11 +1,15 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "velox",
-  "version": "0.15.0",
+  "displayName": "Velox",
+  "version": "0.15.1",
   "description": "Velox runs a developer task from ticket to pull request, with human gates, enforced git policy and no secrets in the plugin.",
   "author": {
     "name": "Mohamed Sameh"
   },
+  "homepage": "https://github.com/usevelox/velox",
+  "repository": "https://github.com/usevelox/velox",
+  "supportUrl": "https://github.com/usevelox/velox/issues",
   "keywords": [
     "workflow",
     "tickets",
@@ -13,5 +17,13 @@
     "pull-request",
     "automation"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "network": {
+    "hosts": [
+      "github.com",
+      "api.github.com",
+      "registry.npmjs.org"
+    ]
+  }
 }
