@@ -1,18 +1,18 @@
 ---
 name: portal
-description: Flux ticket source for a web portal with no API, driven in a browser through the project's recipe (.flux/portal.md). "/flux:portal teach" creates the recipe together with the user; the other stages use it to list the user's tickets, read one, move its status and add a comment. Use for "/flux:portal", "teach Flux my portal", or when tickets.source is browser.
+description: Velox ticket source for a web portal with no API, driven in a browser through the project's recipe (.velox/portal.md). "/velox:portal teach" creates the recipe together with the user; the other stages use it to list the user's tickets, read one, move its status and add a comment. Use for "/velox:portal", "teach Velox my portal", or when tickets.source is browser.
 argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <started|submitted> | comment <ticket> <file>]"
 ---
 
-# /flux:portal — tickets from a web portal, through a browser
+# /velox:portal — tickets from a web portal, through a browser
 
 ## Inputs
-- `flux.json` via `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`: `tickets.source` must be
-  `browser`; `tickets.recipe` (default `.flux/portal.md`, relative to the project folder);
+- `velox.json` via `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`: `tickets.source` must be
+  `browser`; `tickets.recipe` (default `.velox/portal.md`, relative to the project folder);
   `tickets.writeBack`.
 - The recipe, if it exists (format: `${CLAUDE_PLUGIN_ROOT}/docs/portal-recipe.md`).
-- A browser. Flux carries its own: the Playwright tools named `mcp__plugin_flux_playwright__*`,
-  which open the user's Chrome with a Flux profile that remembers sign-ins. Use them, or, when
+- A browser. Velox carries its own: the Playwright tools named `mcp__plugin_velox_playwright__*`,
+  which open the user's Chrome with a Velox profile that remembers sign-ins. Use them, or, when
   they are absent (e.g. in a background check), whichever Playwright browser tools are present. Never ask the user to install or configure a
   browser tool. If no browser tool responds (e.g. Chrome or Node.js is missing), say plainly what
   is missing and stop.
@@ -22,21 +22,21 @@ argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <s
   even one the browser filled in by itself. The portal is a real system with the developer's
   real account: only the developer signs in. (Test accounts are a different thing, for the
   developer's own app on a test host only: see `${CLAUDE_PLUGIN_ROOT}/docs/test-accounts.md`.)
-- **When the portal shows a sign-in page**: bring the sign-in page up in Flux's browser, notify
-  (`node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "Flux" "Please sign in to the portal in Flux's browser"`),
+- **When the portal shows a sign-in page**: bring the sign-in page up in Velox's browser, notify
+  (`node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "Velox" "Please sign in to the portal in Velox's browser"`),
   and say in one line that you are waiting. Then wait without asking: check the page about every
   15 seconds (the browser's wait tool, or a fresh look at the page) for the recipe's *signed in*
   sign, for up to 10 minutes, and carry on by yourself as soon as it shows. Only if it never
   shows, ask whether to keep waiting or stop. A background check never waits: it reports
   "signed out" as it does today.
-- **Only the developer's own statuses.** Flux sets only the recipe's *Started* and *Submitted*
+- **Only the developer's own statuses.** Velox sets only the recipe's *Started* and *Submitted*
   statuses (and undoes its own *Started* when the developer asks, see *status*), and only on tickets assigned to the developer. Never a reviewer-only status, never
   another person's ticket, never a field the recipe does not mention.
 - **Attachments are read in the browser only**: look at screenshots, read documents on the page.
   Never download or save them. (The browser tool may keep its own page snapshots, e.g. in
   `.playwright-mcp/`; that folder must be excluded from git, see *teach*.)
 - **Invisible to others** (`${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`): comments are in the
-  developer's voice and never mention Flux.
+  developer's voice and never mention Velox.
 - Read the portal; change nothing except the status and comment steps below, and only when
   `tickets.writeBack` allows them.
 - Never put the portal's address, data or ticket text into any file outside this project.
@@ -44,7 +44,7 @@ argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <s
 ## teach — make the recipe with the user
 1. Ask the user for the portal's address (or read it from an existing recipe) and open it.
    If a sign-in page shows, follow the sign-in rule above. Once, tell the developer in one line
-   that they can save the portal password in Chrome's own password manager inside Flux's browser,
+   that they can save the portal password in Chrome's own password manager inside Velox's browser,
    so a later sign-in is one click on their side (Chrome fills it, they press the button).
 2. Ask the user, with the question prompt where choices fit, where their assigned tickets are
    listed, which status names mean *not started*, *started*, *submitted*, and which belong to
@@ -54,15 +54,15 @@ argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <s
    comment box.
 4. Write the recipe at `tickets.recipe` in the format of `docs/portal-recipe.md`, show it to the
    user in a few lines, and ask them to confirm or correct it. Keep portal data out of git: in
-   every repo the project folder sits in or contains, make sure `.git/info/exclude` lists `.flux/`
+   every repo the project folder sits in or contains, make sure `.git/info/exclude` lists `.velox/`
    and the browser tool's own output folder (`.playwright-mcp/` for Playwright MCP), adding the
    lines with the file tools if they are missing.
-5. Set `tickets.source` to `browser` in `flux.json` if it is not already.
+5. Set `tickets.source` to `browser` in `velox.json` if it is not already.
 
 ## Who drives the browser
 *teach* runs in this conversation, because it talks with the developer. **list**, **read**,
 **status** and **comment** run in the browser helper (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`),
-so whole portal pages never enter this conversation: call `flux:browser` with Flux's folder, the
+so whole portal pages never enter this conversation: call `velox:browser` with Velox's folder, the
 recipe's path, the step and what it needs (the ticket's address, the file to write or post, the
 status to set). The hard rules above bind it; its own instructions repeat them. It waits for a
 sign-in itself; if it answers `SIGN-IN NEEDED`, ask the developer whether to keep waiting (call
@@ -80,7 +80,7 @@ Open the ticket. Write its text in the `ticket.md` format of
 `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`: `# <id> — <title>`, `Source: portal <ticket address>`,
 the fields, the description, then every comment with author and date, oldest first, then one line
 per attachment saying what it shows (read in the browser, not saved). Replace any secret value
-with `[removed by Flux]`.
+with `[removed by Velox]`.
 
 ## status — move the ticket
 Only when `tickets.writeBack` is `link` or `status`. Set the recipe's *Started* or *Submitted*

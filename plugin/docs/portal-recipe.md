@@ -1,8 +1,8 @@
 # Portal recipe (template)
 
-A web portal with no API becomes a Flux ticket source through a **recipe**: a short file that
-tells Flux how to use that portal in a browser. It lives in the project, at `tickets.recipe`
-(default `.flux/portal.md`), which is kept out of git. It is never part of the plugin.
+A web portal with no API becomes a Velox ticket source through a **recipe**: a short file that
+tells Velox how to use that portal in a browser. It lives in the project, at `tickets.recipe`
+(default `.velox/portal.md`), which is kept out of git. It is never part of the plugin.
 
 The recipe holds **no secrets**: no passwords, tokens or cookies. The developer signs in
 themselves; the browser profile remembers the session.
@@ -10,7 +10,7 @@ themselves; the browser profile remembers the session.
 ```markdown
 # Portal recipe: <portal name, as the developer calls it>
 Address: <URL of the page to start from>
-Browser: Flux's built-in browser (or the name of another browser tool the project uses)
+Browser: Velox's built-in browser (or the name of another browser tool the project uses)
 
 ## Signed in?
 <what the page shows when signed in, and what it shows when not (a sign-in form, a redirect)>
@@ -25,9 +25,9 @@ Browser: Flux's built-in browser (or the name of another browser tool the projec
 
 ## Statuses
 - Not started: <status name(s) of new work, e.g. "New">
-- Started: <status Flux sets when coding begins, e.g. "In Progress">
-- Submitted: <status Flux sets when the pull request opens, e.g. "Under Review">
-- Reviewer only (Flux never sets these): <e.g. "Approved", "Done", "Closed">
+- Started: <status Velox sets when coding begins, e.g. "In Progress">
+- Submitted: <status Velox sets when the pull request opens, e.g. "Under Review">
+- Reviewer only (Velox never sets these): <e.g. "Approved", "Done", "Closed">
 
 ## Changing the status
 <the control and steps: a dropdown, a button, a drag on a board; and how to confirm it saved>

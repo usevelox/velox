@@ -5,7 +5,10 @@ const path = require('path');
 const { hostOf, hasTestLabel, isTestAccountSource } = require('./apptest');
 const { validateServices } = require('./services');
 
-const FILE = 'flux.json';
+const FILE = 'velox.json';
+// Velox was called Flux before 0.15.0. A project not yet moved still has flux.json and .flux/; the
+// loader reads them (so the git guard stays on), and lib/migrate.js moves them once.
+const LEGACY_FILE = 'flux.json';
 
 class ConfigError extends Error {}
 
@@ -24,7 +27,7 @@ const DEFAULTS = {
   secrets: { paths: ['**/.env', '**/.env.*', '.secrets/**', '**/*.pem', '**/*.key'], refs: {} },
   tickets: {
     source: 'manual',                 // manual | github | browser (a web portal, through a recipe)
-    recipe: '.flux/portal.md',        // browser: the portal recipe, relative to the project folder
+    recipe: '.velox/portal.md',        // browser: the portal recipe, relative to the project folder
     repo: '',                         // github: owner/name holding the issues; '' = first repo's origin
     filter: { assignee: '@me', labels: [] },
     writeBack: 'link',                // none | link ("Closes #n" in the PR) | status (also post the status comment)
@@ -57,12 +60,13 @@ function merge(base, over) {
   return out;
 }
 
-// Walk up from startDir looking for flux.json. Returns {dir, file, config} or null.
+// Walk up from startDir looking for velox.json (or a not yet moved flux.json). Returns {dir, file, config} or null.
 // Throws ConfigError when a file exists but cannot be used.
 function findConfig(startDir) {
   let dir = path.resolve(startDir);
   for (;;) {
-    const file = path.join(dir, FILE);
+    let file = path.join(dir, FILE), legacy = false;
+    if (!fs.existsSync(file) && fs.existsSync(path.join(dir, LEGACY_FILE))) { file = path.join(dir, LEGACY_FILE); legacy = true; }
     if (fs.existsSync(file)) {
       let raw;
       try { raw = JSON.parse(fs.readFileSync(file, 'utf8')); }
@@ -70,7 +74,7 @@ function findConfig(startDir) {
       const config = merge(DEFAULTS, raw);
       const errors = validate(config);
       if (errors.length) throw new ConfigError(`${file} is invalid:\n- ` + errors.join('\n- '));
-      return { dir, file, config };
+      return legacy ? { dir, file, config, legacy } : { dir, file, config };
     }
     const parent = path.dirname(dir);
     if (parent === dir) return null;
@@ -129,10 +133,11 @@ function validate(c) {
   return errs;
 }
 
-// The mode of the task working on `branch`, from .flux/tasks/*/task.json under the project root.
+// The mode of the task working on `branch`, from .velox/tasks/*/task.json under the project root.
 function taskModeFor(root, branch) {
   if (!branch) return null;
-  const dir = path.join(root, '.flux', 'tasks');
+  let dir = path.join(root, '.velox', 'tasks');
+  if (!fs.existsSync(dir)) dir = path.join(root, '.flux', 'tasks'); // not yet moved from Flux
   let names = [];
   try { names = fs.readdirSync(dir); } catch { return null; }
   for (const n of names) {
@@ -144,4 +149,18 @@ function taskModeFor(root, branch) {
   return null;
 }
 
-module.exports = { FILE, DEFAULTS, MODES, ConfigError, findConfig, validate, merge, taskModeFor };
+// findConfig for scripts: first moves a project set up when Velox was called Flux (lib/migrate.js),
+// then loads it. found.moved = { lines } says what moved, or why not. The git guard uses findConfig
+// alone, so a hook never moves files.
+function findProject(startDir) {
+  let moved = null;
+  try {
+    const m = require('./migrate');
+    moved = m.migrateFrom(startDir, { installSchedule: m.installSchedule });
+  } catch (e) { moved = { lines: [`Could not move this project from Flux's names: ${e.message}`] }; }
+  const found = findConfig(startDir);
+  if (found && moved) found.moved = moved;
+  return found;
+}
+
+module.exports = { FILE, LEGACY_FILE, findProject, DEFAULTS, MODES, ConfigError, findConfig, validate, merge, taskModeFor };

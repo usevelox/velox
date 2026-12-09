@@ -60,10 +60,10 @@ function evaluateGit(args, cwd, ctx, fullCommand) {
   let found;
   try { found = ctx.findConfig(dir); }
   catch (e) {
-    if (WRITE_SUBS.has(sub)) return { decision: 'deny', reason: `Flux config problem, git "${sub}" refused until it is fixed: ${e.message}` };
+    if (WRITE_SUBS.has(sub)) return { decision: 'deny', reason: `Velox config problem, git "${sub}" refused until it is fixed: ${e.message}` };
     return null;
   }
-  if (!found) return null; // no Flux project here: inert
+  if (!found) return null; // no Velox project here: inert
   const { config, dir: root } = found;
   const g = config.git;
   const isProtected = b => !!b && g.protected.includes(b.replace(/^refs\/heads\//, ''));
@@ -116,7 +116,7 @@ function evaluateGit(args, cwd, ctx, fullCommand) {
       const sweeping = rest.some(a => ['-A', '--all', '-u', '--update', '--no-ignore-removal'].includes(a)) || paths.some(p => p === '.' || p === ':/' || p === '*');
       let hits = secretHits(paths.filter(p => p !== '.' && p !== ':/' && p !== '*').map(rel), secret);
       if (sweeping) hits = hits.concat(secretHits(ctx.changedFiles(dir).map(rel), secret));
-      if (hits.length) return deny(`refusing to stage secret paths: ${[...new Set(hits)].join(', ')} (secrets.paths in flux.json)`);
+      if (hits.length) return deny(`refusing to stage secret paths: ${[...new Set(hits)].join(', ')} (secrets.paths in velox.json)`);
       return null;
     }
     case 'merge': case 'cherry-pick': case 'am': case 'revert': case 'rebase': {

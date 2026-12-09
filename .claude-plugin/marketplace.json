@@ -1,15 +1,15 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "useflux",
+  "name": "usevelox",
   "owner": {
-    "name": "useflux"
+    "name": "usevelox"
   },
   "metadata": {
-    "description": "Flux: run a developer task from ticket to pull request inside Claude Code, under a hook-enforced git policy."
+    "description": "Velox: run a developer task from ticket to pull request inside Claude Code, under a hook-enforced git policy."
   },
   "plugins": [
     {
-      "name": "flux",
+      "name": "velox",
       "source": "./plugin",
       "description": "Ticket to pull request with human gates, enforced git policy and no secrets in the plugin.",
       "category": "productivity",

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// GitHub Issues as a Flux ticket source. Runs gh as the account bound in flux.json; never switches
+// GitHub Issues as a Velox ticket source. Runs gh as the account bound in velox.json; never switches
 // the active account, never prints a token.
 //   node tickets-github.js list [--limit N]            open issues per tickets.filter, best first (JSON)
 //   node tickets-github.js get <number|issue URL>      the issue and all comments, as ticket.md text
@@ -10,7 +10,7 @@
 //   node tickets-github.js board <number> set <name>   set the board status back to <name> (JSON)
 // Options: --project <folder> (default: current directory)
 const path = require('path');
-const { findConfig, ConfigError } = require('../lib/config');
+const { findProject: findConfig, ConfigError } = require('../lib/config');
 const { parseRemote, originOf, gh, priority, startedOption } = require('../lib/github');
 
 function fail(msg) { console.error(msg); process.exit(1); }
@@ -23,7 +23,7 @@ const [cmd, arg1, arg2] = args;
 
 let found;
 try { found = findConfig(projectDir); } catch (e) { fail(e instanceof ConfigError ? e.message : e.stack); }
-if (!found) fail('No flux.json found. Run /flux:setup first.');
+if (!found) fail('No velox.json found. Run /velox:setup first.');
 const { config, dir } = found;
 
 // Which repo holds the issues, on which host, read as which account.
@@ -32,7 +32,7 @@ function target(override) {
   let slug = override || config.tickets.repo, host = 'github.com';
   if (!slug) {
     const first = repos.find(r => r.remote);
-    if (!first) fail('tickets.repo is not set and no repo has a GitHub origin. Set tickets.repo in flux.json (owner/name).');
+    if (!first) fail('tickets.repo is not set and no repo has a GitHub origin. Set tickets.repo in velox.json (owner/name).');
     slug = first.remote.slug; host = first.remote.host;
   } else {
     const same = repos.find(r => r.remote && r.remote.slug.toLowerCase() === slug.toLowerCase());

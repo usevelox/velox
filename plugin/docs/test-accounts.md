@@ -1,6 +1,6 @@
 # Test accounts: signing in to the developer's own app
 
-Flux may sign in to **the app the developer is building**, to try a change in the browser the way
+Velox may sign in to **the app the developer is building**, to try a change in the browser the way
 the developer would. It never signs in anywhere else.
 
 ## Where
@@ -18,7 +18,7 @@ developer. Never the ticket portal, a git host, an email account or any live sit
 
 ## Which accounts
 Only test users from the project's own **seed, fixture, example or end-to-end test files**,
-listed in `flux.json` by role and file (`app.accounts`), or typed by the developer for this app.
+listed in `velox.json` by role and file (`app.accounts`), or typed by the developer for this app.
 Never from a secrets file (`.secrets/`, `.env`, keys), never the developer's real password, and
 never an account marked live or production.
 

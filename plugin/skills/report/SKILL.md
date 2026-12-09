@@ -1,13 +1,13 @@
 ---
 name: report
-description: Flux stages 9 and 10, Report and Learn. Writes a one-page, plain-language feature report with before/after/how-to-test diagrams into the project's features folder, updates its index, drafts the ticket status comment, and keeps project lessons in .flux/notes.md for future tasks. Runs after Ship; use alone when the user says "/flux:report" or "write the report".
+description: Velox stages 9 and 10, Report and Learn. Writes a one-page, plain-language feature report with before/after/how-to-test diagrams into the project's features folder, updates its index, drafts the ticket status comment, and keeps project lessons in .velox/notes.md for future tasks. Runs after Ship; use alone when the user says "/velox:report" or "write the report".
 argument-hint: "[task folder name, default: the most recently shipped task]"
 ---
 
-# /flux:report — the readable record of the feature, and what to remember
+# /velox:report — the readable record of the feature, and what to remember
 
 ## Inputs
-- `flux.json` via `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`: `report.featuresDir`
+- `velox.json` via `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`: `report.featuresDir`
   (relative to the project folder) and `report.diagrams`.
 - The task folder: the argument, else the task shipped most recently. Read `ticket.md`,
   `study.md`, `decisions.md`, `plan.md`, `log.md` and any `pr-<repo>.md`
@@ -29,7 +29,7 @@ argument-hint: "[task folder name, default: the most recently shipped task]"
 
 ## Steps
 Steps 1 to 3 run in the writer helper (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`): call
-`flux:writer` with the task folder, the features folder, whether diagrams are on, the notes
+`velox:writer` with the task folder, the features folder, whether diagrams are on, the notes
 file, and this file's path (`${CLAUDE_PLUGIN_ROOT}/skills/report/SKILL.md`). It answers with the
 report path, the index change, the lessons and the status comment text. Do not re-read the
 report here; steps 4 onward use its answer.
@@ -63,17 +63,17 @@ report here; steps 4 onward use its answer.
 2. **Index**: add or update one row in `<featuresDir>/INDEX.md` (create it with a heading and
    table if missing): `| <date> | [<title>](<task>.md) | <ticket> | <status> |`. Newest first.
    Update the row in place if the task is already listed.
-3. **Learn**: read `<project folder>/.flux/notes.md` (create it with the heading
-   `# Flux notes for this project` if missing). From this task's log, add only lessons a future
+3. **Learn**: read `<project folder>/.velox/notes.md` (create it with the heading
+   `# Velox notes for this project` if missing). From this task's log, add only lessons a future
    task on this project would need and could not easily see from the code: a check that needs
    something running first, a fix that took several rounds and why, a convention the user asked
    for, a part of the code that misleads. One line each:
    `- <lesson> (<task>, <YYYY-MM-DD>)`. Update or remove a line this task proved wrong; never
    duplicate. Often there is nothing to add: then add nothing.
 4. **Ticket write-back**: when `tickets.source` is `github` and `tickets.writeBack` is `status`,
-   write the status comment to `.flux/tasks/<task>/status-comment.md` and post it with
+   write the status comment to `.velox/tasks/<task>/status-comment.md` and post it with
    `node "${CLAUDE_PLUGIN_ROOT}/scripts/tickets-github.js" comment <issue number> <that file>`.
-   The comment is in the developer's voice and never mentions Flux
+   The comment is in the developer's voice and never mentions Velox
    (`${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`). When `tickets.source` is `browser` and
    `tickets.writeBack` is `status`, post the same comment, with the PR link and how to test,
    through the *comment* step of `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md`. Otherwise post nothing.
@@ -88,8 +88,8 @@ report here; steps 4 onward use its answer.
    (question → answer), how the plan was approved, and any pause; in `auto`, first one line on
    what the ticket was (from `study.md` "In plain words"). Put the same list in the Report entry
    of `log.md`.
-8. If services Flux started are still running (`node "${CLAUDE_PLUGIN_ROOT}/scripts/services.js" status "<project folder>"`
-   shows `startedByFlux`), say so in one line with their addresses and that "stop the servers"
+8. If services Velox started are still running (`node "${CLAUDE_PLUGIN_ROOT}/scripts/services.js" status "<project folder>"`
+   shows `startedByVelox`), say so in one line with their addresses and that "stop the servers"
    stops them.
 9. In every mode, if `decisions.md` lists assumptions to confirm, end with them under "To confirm
    with the ticket's writer", one line each (they are also in the PR's "Points to confirm").

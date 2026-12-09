@@ -1,15 +1,15 @@
 ---
 name: implement
-description: Flux stage 6, Implement. Writes the code of an approved plan.md on a new local feature branch in each repo it touches, stays inside the ticket's scope, leaves the changes uncommitted, then runs Verify. Use after the plan is approved, or when the user says "/flux:implement" or "implement the plan".
+description: Velox stage 6, Implement. Writes the code of an approved plan.md on a new local feature branch in each repo it touches, stays inside the ticket's scope, leaves the changes uncommitted, then runs Verify. Use after the plan is approved, or when the user says "/velox:implement" or "implement the plan".
 argument-hint: "[task folder name, default: the most recently approved plan]"
 ---
 
-# /flux:implement — write the approved change
+# /velox:implement — write the approved change
 
 ## Inputs
-- `flux.json`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"` to locate it. If none
-  exists, stop and tell the user to run `/flux:setup`.
-- The task folder under `<project folder>/.flux/tasks/`: the argument if given, else the folder
+- `velox.json`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"` to locate it. If none
+  exists, stop and tell the user to run `/velox:setup`.
+- The task folder under `<project folder>/.velox/tasks/`: the argument if given, else the folder
   whose `plan.md` was approved most recently. Task files are described in
   `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`.
 - `plan.md` must say `Status: approved`. If not, stop and run the Plan stage
@@ -29,14 +29,14 @@ argument-hint: "[task folder name, default: the most recently approved plan]"
   secret, add only its name and where it lives (env var, file path, keychain item) to config or
   docs, and tell the user.
 - Follow the repo's existing style and patterns (naming, structure, error handling, tests).
-- Do not edit `flux.json` unless the plan lists it.
+- Do not edit `velox.json` unless the plan lists it.
 - **Auto mode** (`task.json`): if the code turns out to need a `modes.sensitive` path or a file
   deletion the approved plan did not list, pause: notify and ask, as in
   `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`.
 
 ## Steps
 1. **Prepare each repo the plan touches**, in the plan's order:
-   - `git status --porcelain`. If anything is uncommitted that Flux did not make, stop and ask the
+   - `git status --porcelain`. If anything is uncommitted that Velox did not make, stop and ask the
      user what to do with it; never stash or discard it.
    - If the branch named in the plan exists, switch to it (a re-run). Otherwise create it:
      in `pr` or `branch-only` mode, fetch the base as the repo's bound account (command in
@@ -48,7 +48,7 @@ argument-hint: "[task folder name, default: the most recently approved plan]"
    - Study marked the ticket as started already (`task.json` "started"). Only if it did not (for
      example a task begun before this rule), do it now as Study describes.
 2. **Write the code with the builder helper** (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`): call
-   `flux:builder` with the job "implement the plan", the task folder, and each repo's name, path
+   `velox:builder` with the job "implement the plan", the task folder, and each repo's name, path
    and branch, at the effort `tuning.js get` gives (with `--large` for a large plan). It follows
    "Order of work" in `plan.md`, including the automated tests, and answers with the files it
    changed. The rules above bind it too; its own instructions repeat them.

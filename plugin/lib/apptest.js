@@ -1,5 +1,5 @@
 'use strict';
-// Where Flux may sign in with test accounts: only the developer's own app, on a test host.
+// Where Velox may sign in with test accounts: only the developer's own app, on a test host.
 // Pure functions; config validation and scripts/app-check.js use them.
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|::1)$/i;
@@ -17,7 +17,7 @@ function hasTestLabel(host) {
   return labels.slice(0, -1).some(l => TEST_LABEL.test(l));
 }
 
-// May Flux sign in with a test account at this url?
+// May Velox sign in with a test account at this url?
 // Local development hosts always; a hosted one only when the developer named it (testHosts) and
 // its name marks it as a test environment.
 function isTestHost(url, testHosts = []) {
@@ -25,7 +25,7 @@ function isTestHost(url, testHosts = []) {
   if (!h) return { ok: false, reason: 'not a valid address' };
   if (LOCAL.test(h) || h.endsWith('.localhost') || h.endsWith('.test')) return { ok: true, reason: 'local development host' };
   const named = testHosts.map(x => (hostOf(x) || String(x)).toLowerCase());
-  if (!named.includes(h)) return { ok: false, reason: `${h} is not a local host and not a test server named in flux.json (app.testHosts)` };
+  if (!named.includes(h)) return { ok: false, reason: `${h} is not a local host and not a test server named in velox.json (app.testHosts)` };
   if (!hasTestLabel(h)) return { ok: false, reason: `${h} does not look like a test server (its name has no staging, dev, test, qa or similar part)` };
   return { ok: true, reason: 'test server named by the developer' };
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Effort for Flux's helpers, learned per project (<project>/.flux/tuning.json).
+// Effort for Velox's helpers, learned per project (<project>/.velox/tuning.json).
 //   node tuning.js get <project folder> <helper> [--large]
 //       prints the effort to start with (one level higher with --large, for a large plan)
 //   node tuning.js raise <level>          prints the next level up
@@ -11,7 +11,9 @@ const path = require('path');
 const { raise, startFor, record } = require('../lib/tuning');
 
 const [cmd, ...a] = process.argv.slice(2);
-const file = p => path.join(path.resolve(p), '.flux', 'tuning.json');
+const { migrateFrom, installSchedule } = require('../lib/migrate');
+// A project set up when Velox was called Flux is moved first, so this never starts a second .velox/.
+const file = p => { try { migrateFrom(path.resolve(p), { installSchedule }); } catch { /* check-config reports it */ } return path.join(path.resolve(p), '.velox', 'tuning.json'); };
 const load = p => { try { return JSON.parse(fs.readFileSync(file(p), 'utf8')); } catch { return {}; } };
 try {
   if (cmd === 'get') {

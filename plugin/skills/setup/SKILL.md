@@ -1,13 +1,13 @@
 ---
 name: setup
-description: Set up Flux for the current project folder. Learns the project on its own (repos, build/test/lint/run verbs, base branch, commit and branch conventions, accounts, secret paths), asks only what it cannot find out, then writes flux.json. User-invoked only.
+description: Set up Velox for the current project folder. Learns the project on its own (repos, build/test/lint/run verbs, base branch, commit and branch conventions, accounts, secret paths), asks only what it cannot find out, then writes velox.json. User-invoked only.
 disable-model-invocation: true
 argument-hint: "[project folder, default: current directory]"
 ---
 
-# /flux:setup — configure Flux for a project
+# /velox:setup — configure Velox for a project
 
-You are configuring Flux for one project folder. A project folder may contain one git repo or
+You are configuring Velox for one project folder. A project folder may contain one git repo or
 several side by side. Nothing from any company, stack or ticket system is assumed.
 
 The developer should answer as few questions as possible and understand every one. **Learn
@@ -21,17 +21,19 @@ an unusual one more. Every question follows `${CLAUDE_PLUGIN_ROOT}/docs/question
 - Do not change git state, do not create branches, do not commit. The one exception is the local
   exclude file in step 6, which is never committed.
 - Never ask the developer to install, add or configure a tool, and never show them a command to
-  run for that. Flux carries what it needs (its browser is built in). If something Flux cannot
+  run for that. Velox carries what it needs (its browser is built in). If something Velox cannot
   provide is missing (for example no git host login), say in one plain line what is missing and
   what it stops; do not stop the rest of the setup for it.
-- Do not mention Flux's internal parts (scripts, hooks, config keys, tool names) in questions or in
+- Do not mention Velox's internal parts (scripts, hooks, config keys, tool names) in questions or in
   the summary. Speak about what the developer sees: branches, commits, pull requests, tickets.
 
 ## 1. Start
-Resolve the project folder: the argument, else the current working directory. If a `flux.json`
+Resolve the project folder: the argument, else the current working directory. First run
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/migrate.js" "<project folder>"`: a project set up when Velox was
+called Flux is moved to the new names; if it prints a line, show it to the developer as is. If a `velox.json`
 already exists there, show the summary of step 5 built from it and ask: "Keep it (Recommended)" /
 "Change something" / "Start over". A partial or invalid file counts as "Start over" recommended.
-If it was written by an older Flux and lacks settings this version learns (for example how to
+If it was written by an older Velox and lacks settings this version learns (for example how to
 start the app, `app.services`), learn just those (step 2), show them, and ask "Add these
 (Recommended)" / "Not now" before the summary.
 
@@ -42,9 +44,9 @@ Run, and read the JSON of each:
   (format, confidence, examples) and `branchPattern` learned from the team's history,
   `aiAttributionSeen`, `prTemplate`, protected-branch guess, secret-looking paths.
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/accounts.js" --repo "<repo path>" [...]`, one path per repo
-  found (there is no `flux.json` yet; with one, pass the project folder instead): which logged-in git host
+  found (there is no `velox.json` yet; with one, pass the project folder instead): which logged-in git host
   account can push each repo (see `${CLAUDE_PLUGIN_ROOT}/docs/accounts.md`).
-- Ticket hints: whether `.flux/portal.md` exists (a portal recipe from earlier), and, for a GitHub
+- Ticket hints: whether `.velox/portal.md` exists (a portal recipe from earlier), and, for a GitHub
   repo whose account can push, whether the developer has open issues assigned to them
   (`gh issue list --assignee @me --state open --limit 5`, run as that account per accounts.md).
 - **The repo's own guide wins over guesses.** Read each repo's `CLAUDE.md`, `AGENTS.md`,
@@ -81,22 +83,22 @@ Fill everything below yourself; it goes on the summary screen, not into question
 | Protected branches | the long-lived branches found, plus `main` and `master` |
 | Branch pattern | `branchPattern.pattern` when found; else `feat/{id}-{slug}` |
 | Commit format | `commitFormat.format` when its confidence is at least 0.6; else `{type}({scope}): {desc}` |
-| AI attribution lines | off (Flux's work looks like the developer's). If `aiAttributionSeen`, say so on the summary: the team's history has them, and the developer can turn them on |
+| AI attribution lines | off (Velox's work looks like the developer's). If `aiAttributionSeen`, say so on the summary: the team's history has them, and the developer can turn them on |
 | Every commit needs approval | yes (auto and hybrid tasks skip it, see `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`) |
 | Pull requests open as | drafts; auto-mode tasks open them ready for review |
 | Account per repo | the only account that can push it |
 | Commit identity | the repo's own identity; else the active one |
 | Secret paths | the defaults plus every secret-looking path found |
 | Secret references | none now; a task adds one when it needs it |
-| Default mode | `ask` (Flux asks per task: hands-on, hybrid or auto) |
+| Default mode | `ask` (Velox asks per task: hands-on, hybrid or auto) |
 | Sensitive paths for auto mode | the defaults |
 | Notifications on this machine | on |
-| New-ticket checks | manual; the summary says the developer can turn on regular checks later with `/flux:detect` |
+| New-ticket checks | manual; the summary says the developer can turn on regular checks later with `/velox:detect` |
 | Features folder for reports | `features` |
-| flux.json | personal: kept out of git |
+| velox.json | personal: kept out of git |
 | Write-back for GitHub issues | `link` ("Closes #n" in the pull request, nothing else) |
 | App address | the local address found; none if the project has no browser app |
-| Services Flux may start | the start commands, addresses and order learned above |
+| Services Velox may start | the start commands, addresses and order learned above |
 
 ## 4. Ask only the gaps
 Ask, in as few prompts as possible (related questions together, up to four per prompt), only the
@@ -107,12 +109,12 @@ it" (`${CLAUDE_PLUGIN_ROOT}/docs/questions.md`).
 - **Where tickets come from**: always asked, because only the developer knows. Recommend what the
   hints point to: GitHub issues if they have issues assigned there; a web portal if a recipe
   exists. Choices: "GitHub issues", "A web portal in the browser", "I paste them myself".
-  Example wording: "Where do your tasks arrive? Flux reads new tickets from there and moves them
+  Example wording: "Where do your tasks arrive? Velox reads new tickets from there and moves them
   along as you work."
-  - Web portal: also ask **what Flux may change there**, because it is visible to the team:
+  - Web portal: also ask **what Velox may change there**, because it is visible to the team:
     "Nothing, I update it myself", "Move the status (e.g. to In Progress, then Under Review)",
     "Move the status and add a short comment with the pull request link". Recommend the first
-    for a first project; say that nothing posted ever mentions Flux.
+    for a first project; say that nothing posted ever mentions Velox.
   - GitHub issues: ask nothing more unless the issues live in a different repo than the code
     (then ask which).
 - **Base branch**: only when `baseConfident` is false. Name the candidates and the evidence
@@ -121,14 +123,14 @@ it" (`${CLAUDE_PLUGIN_ROOT}/docs/questions.md`).
 - **Commit identity**: only when accounts.md says to ask.
 - **Verbs**: only when a repo has no build and no test command and none was found in its files:
   ask for the test command (recommend "None").
-- **Test accounts**: only when the app has a sign-in page. Say why: "Flux can sign in to your app
+- **Test accounts**: only when the app has a sign-in page. Say why: "Velox can sign in to your app
   on this machine to try each change in the browser, the way you would." When accounts were
   found, name the roles and the file, never the passwords; choices: "Yes, on my local app
   (Recommended)", "Yes, also on a test server" (then ask its address; only a name with staging,
   dev, test, qa or similar in it is accepted), "No, don't sign in". When none were found:
   "Is there a seed, fixture or example file with test users?" with "No, skip this
   (Recommended)" and the developer may type a path. Say plainly that real accounts and secrets
-  files (such as a `.secrets` folder) are never used to sign in, and Flux never signs in to a
+  files (such as a `.secrets` folder) are never used to sign in, and Velox never signs in to a
   live site.
 
 If the developer picks "I don't get this question, explain it" or answers with a question,
@@ -138,16 +140,16 @@ then ask the same question again.
 ## 5. Summary (one screen)
 Show a short plain list, grouped as: project and repos (with each repo's account), how work is
 saved (base branch, branch name example built from the pattern, commit message example built
-from the format, approvals, pull requests), tickets (source and what Flux may change), safety
+from the format, approvals, pull requests), tickets (source and what Velox may change), safety
 (secret paths, protected branches), trying changes in the browser (the app's address and which
-test accounts, by role; which services Flux starts, in what order, and that it stops only what it
+test accounts, by role; which services Velox starts, in what order, and that it stops only what it
 started), and the defaults (mode, notifications, checks). Mark learned
 values with "learned from your history". Then ask: "Looks good (Recommended)" /
 "Change something" / "Explain something". For "Change something", ask what to change (they type
 it), apply it, and show the summary again.
 
 ## 6. Write
-1. Write `flux.json` in the project folder with this shape (defaults fill anything left out):
+1. Write `velox.json` in the project folder with this shape (defaults fill anything left out):
    ```json
    {
      "version": 1,
@@ -172,19 +174,19 @@ it), apply it, and show the summary again.
    ```
    Ticket source values: `github`, `browser` (web portal), `manual`. Write-back values: `none`,
    `link`, `status`; for a portal, "move the status" is `link` and "status and comment" is `status`.
-2. Keep Flux's working files out of git: for each repo, and the project folder if it is a repo,
-   add `.flux/` to `<repo>/.git/info/exclude` if absent (local, never committed). Add the
-   features folder and `flux.json` there too when they sit inside a repo, unless the developer
+2. Keep Velox's working files out of git: for each repo, and the project folder if it is a repo,
+   add `.velox/` to `<repo>/.git/info/exclude` if absent (local, never committed). Add the
+   features folder and `velox.json` there too when they sit inside a repo, unless the developer
    chose to share them. For a web portal, also add `.playwright-mcp/` (the browser's scratch
    folder).
 3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js" "<project folder>"` and fix anything
    it reports without asking, unless the fix needs a decision.
 
 ## 7. Finish
-Tell the developer in at most four lines: Flux is ready; what is now guarded (protected branches
+Tell the developer in at most four lines: Velox is ready; what is now guarded (protected branches
 cannot be pushed to, secret paths cannot be committed, each commit asks first if chosen); and the
 next step:
 - Web portal with no recipe yet: go straight on to the *teach* step of
-  `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md` (Flux opens its own browser; the developer only
+  `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md` (Velox opens its own browser; the developer only
   signs in).
-- Otherwise: "Run /flux:work to pick your next ticket."
+- Otherwise: "Run /velox:work to pick your next ticket."

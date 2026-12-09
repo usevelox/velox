@@ -1,6 +1,6 @@
 # The task folder
 
-Every task Flux works on gets one folder: `<project folder>/.flux/tasks/<task>/`, where `<task>` is
+Every task Velox works on gets one folder: `<project folder>/.velox/tasks/<task>/`, where `<task>` is
 `<id>-<slug>` with a ticket id, or the slug alone without one. Each stage writes its own file
 there, so someone who never saw the chat can follow the whole task.
 
@@ -9,19 +9,19 @@ there, so someone who never saw the chat can follow the whole task.
 | `ticket.md` | Study | The ticket exactly as given, with its id, title and where it came from |
 | `code-map.md` | Study (reader helper) | Where the ticket lives in the code, the data it touches, the tests, rules found in the code |
 | `study.md` | Study | The ticket in plain words (kind of work, the writer's likely intent, today vs after, where, done when), the code it touches, candidate questions |
-| `decisions.md` | Clarify | The user's answers, what the code settled, what Flux assumed, what waits for the ticket's writer, what is still open |
+| `decisions.md` | Clarify | The user's answers, what the code settled, what Velox assumed, what waits for the ticket's writer, what is still open |
 | `writer-questions.md` | Clarify | The message to the ticket's writer, in the developer's voice, when the developer could not answer a big question (only then) |
 | `plan.md` | Plan | Changes per repo, order of work, test plan, risks; its `Status:` line |
-| `log.md` | every stage | The running record of what Flux did, in plain language |
+| `log.md` | every stage | The running record of what Velox did, in plain language |
 | `pr-<repo>.md` | Ship | The pull request description per repo |
 | `screens/` | Verify | Screenshots of the change tried in the running app (only when the project has an app) |
 
 Outside the task folder, Report writes `<featuresDir>/<task>.md` and `<featuresDir>/INDEX.md`
 (the feature reports, default `features/` in the project folder) and keeps
-`<project folder>/.flux/notes.md`, the lessons every later task reads.
-`<project folder>/.flux/run/` holds what Verify started (`state.json`) and each service's output
-(`<name>.log`), so Flux stops only what it started, and the full output of each check
-(`check-<repo>-<verb>.log`). `<project folder>/.flux/tuning.json` remembers how hard each helper
+`<project folder>/.velox/notes.md`, the lessons every later task reads.
+`<project folder>/.velox/run/` holds what Verify started (`state.json`) and each service's output
+(`<name>.log`), so Velox stops only what it started, and the full output of each check
+(`check-<repo>-<verb>.log`). `<project folder>/.velox/tuning.json` remembers how hard each helper
 needed to think in this project (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`).
 
 ## `ticket.md`
@@ -33,7 +33,7 @@ Saved: <YYYY-MM-DD>
 <the ticket text, unchanged: description, then every comment with its author and date if given>
 ```
 Never put a secret value in it. If the ticket itself contains a password, token or key, replace
-the value with `[removed by Flux]` and say so in the log.
+the value with `[removed by Velox]` and say so in the log.
 
 ## `log.md`
 Append only: never rewrite earlier entries. Each stage adds one entry when it finishes (or

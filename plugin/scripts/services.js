@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 'use strict';
-// Starts and stops the developer's app on this machine for Verify, from app.services in flux.json.
+// Starts and stops the developer's app on this machine for Verify, from app.services in velox.json.
 //   node services.js start [project folder] [--only name,name] [--repos repo,repo]
 //       Starts what is asked (default: everything) plus what it needs, in order, and waits until each
 //       answers at its "ready" address. A service that already answers is used as it is and is never
-//       stopped by Flux. Prints JSON: { services: [{ name, state, url, log?, error? }] }.
-//   node services.js stop [project folder]     stops only what Flux started, in reverse order
-//   node services.js status [project folder]   what answers now, and what Flux started
-// State: <project>/.flux/run/state.json; output of each service: <project>/.flux/run/<name>.log
+//       stopped by Velox. Prints JSON: { services: [{ name, state, url, log?, error? }] }.
+//   node services.js stop [project folder]     stops only what Velox started, in reverse order
+//   node services.js status [project folder]   what answers now, and what Velox started
+// State: <project>/.velox/run/state.json; output of each service: <project>/.velox/run/<name>.log
 const fs = require('fs');
 const net = require('net');
 const path = require('path');
 const { spawn, execSync, spawnSync } = require('child_process');
-const { findConfig, ConfigError } = require('../lib/config');
+const { findProject: findConfig, ConfigError } = require('../lib/config');
 const { startOrder, servicesForRepos, parseReady } = require('../lib/services');
 
 const args = process.argv.slice(2);
@@ -22,10 +22,10 @@ const forRepos = (opt('--repos') || '').split(',').filter(Boolean);
 const [cmd, projectArg] = args;
 let found;
 try { found = findConfig(path.resolve(projectArg || '.')); } catch (e) { console.error(e instanceof ConfigError ? e.message : e.stack); process.exit(1); }
-if (!found) { console.error('No flux.json found.'); process.exit(1); }
+if (!found) { console.error('No velox.json found.'); process.exit(1); }
 const { config, dir } = found;
 const services = config.app.services || [];
-const RUN = path.join(dir, '.flux', 'run');
+const RUN = path.join(dir, '.velox', 'run');
 const STATE = path.join(RUN, 'state.json');
 const readState = () => { try { return JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { return { started: [] }; } };
 const writeState = s => { fs.mkdirSync(RUN, { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(s, null, 2)); };
@@ -60,7 +60,7 @@ const alive = pid => { try { process.kill(pid, 0); return true; } catch { return
 async function start() {
   let wanted = only;
   if (forRepos.length) wanted = [...new Set([...wanted, ...servicesForRepos(services, forRepos)])];
-  if (!services.length) { console.log(JSON.stringify({ services: [], note: 'no services in flux.json (app.services)' })); return; }
+  if (!services.length) { console.log(JSON.stringify({ services: [], note: 'no services in velox.json (app.services)' })); return; }
   let order;
   try { order = startOrder(services, wanted); } catch (e) { console.error(e.message); process.exit(1); }
   const state = readState();
@@ -68,7 +68,7 @@ async function start() {
   for (const s of order) {
     if (await answers(s.ready)) {
       const mine = state.started.some(x => x.name === s.name);
-      out.push({ name: s.name, state: mine ? 'running (started by Flux earlier)' : 'already running (yours, left alone)', url: s.ready });
+      out.push({ name: s.name, state: mine ? 'running (started by Velox earlier)' : 'already running (yours, left alone)', url: s.ready });
       continue;
     }
     fs.mkdirSync(RUN, { recursive: true });
@@ -102,7 +102,7 @@ async function start() {
       out.push({ name: s.name, state: entry.pid && !alive(entry.pid) ? 'stopped by itself' : `not answering after ${s.wait || 180}s`, log, error: tail(log) });
       break;
     }
-    out.push({ name: s.name, state: 'started by Flux', url: s.ready, log });
+    out.push({ name: s.name, state: 'started by Velox', url: s.ready, log });
   }
   console.log(JSON.stringify({ services: out }, null, 2));
   if (out.some(x => x.error !== undefined)) process.exit(2);
@@ -130,7 +130,7 @@ async function stop() {
 async function status() {
   const state = readState();
   const out = [];
-  for (const s of services) out.push({ name: s.name, up: await answers(s.ready), startedByFlux: state.started.some(x => x.name === s.name), url: s.ready });
+  for (const s of services) out.push({ name: s.name, up: await answers(s.ready), startedByVelox: state.started.some(x => x.name === s.name), url: s.ready });
   console.log(JSON.stringify({ services: out }, null, 2));
 }
 

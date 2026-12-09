@@ -1,13 +1,13 @@
 ---
 name: ship
-description: Flux stage 8, Ship. Commits a verified task once per repo (the user approves each commit), pushes the feature branch and opens a linked pull request per repo, exactly as the project's git policy allows. Use after Implement and Verify, or when the user says "/flux:ship" or "ship it".
+description: Velox stage 8, Ship. Commits a verified task once per repo (the user approves each commit), pushes the feature branch and opens a linked pull request per repo, exactly as the project's git policy allows. Use after Implement and Verify, or when the user says "/velox:ship" or "ship it".
 argument-hint: "[task folder name] [ship anyway]"
 ---
 
-# /flux:ship — commit, push and open the pull request
+# /velox:ship — commit, push and open the pull request
 
 ## Inputs
-- `flux.json` via `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`: `git.mode`, `git.base`,
+- `velox.json` via `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`: `git.mode`, `git.base`,
   `git.commit` (format, AI attribution, approval) and `git.pr.draft`.
 - The task folder: the argument, else the task implemented most recently. Read `ticket.md`,
   `plan.md`, `decisions.md` and `log.md` (files described in `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`).
@@ -22,7 +22,7 @@ argument-hint: "[task folder name] [ship anyway]"
 
 ## Rules
 - **Push as the repo's account.** Follow `${CLAUDE_PLUGIN_ROOT}/docs/accounts.md`: use the
-  account bound in `flux.json` (`repos[].account`) for every push and `gh` command of that repo,
+  account bound in `velox.json` (`repos[].account`) for every push and `gh` command of that repo,
   for that command only. If the repo has none yet, bind it now as that document says, so later
   ships never ask. Never switch the active account, never print a token.
 - **Stage by name.** `git -C <repo> add -- <file> ...` with the files this task changed (from the
@@ -30,13 +30,13 @@ argument-hint: "[task folder name] [ship anyway]"
   never a computed list (no pipes, `xargs`, `awk` or temp files). A changed file the task did not
   make is left out and mentioned to the user.
 - **Keep the commit command short and alone**, because the developer reads it in the approval
-  prompt: write the message to `.flux/tasks/<task>/commit-<repo>.txt`, then run only
+  prompt: write the message to `.velox/tasks/<task>/commit-<repo>.txt`, then run only
   `git -C <repo> commit -F <that file>`, with the description "Commit <n> files to <branch>".
   Staging is its own, earlier command.
 - **AI attribution follows `git.commit.aiAttribution`**: when it is `false`, no co-author or
   "generated with" line in commits, PR titles or PR descriptions.
 - The git guard asks the user before each commit when `needsApproval` is on, except in `auto`
-  and `hybrid` tasks (`task.json`), where the user chose to let Flux commit: that permission
+  and `hybrid` tasks (`task.json`), where the user chose to let Velox commit: that permission
   prompt, when it appears, is the approval. If the user declines it, stop and ask what to change; do not retry.
 - No force pushes, no rewriting history, no merging. Ship never merges a pull request.
 - Write PR text for a reviewer who never saw the chat. Never put a secret value in it.
@@ -44,7 +44,7 @@ argument-hint: "[task folder name] [ship anyway]"
   name the ticket by its id and title only: never the portal's address, a ticket link, or text
   the portal shows that the ticket does not need. Write the description to its file, check it
   against this rule, then create the PR; a PR's first version stays in its edit history.
-- **Invisible to others**: follow `${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`. Flux's name appears
+- **Invisible to others**: follow `${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`. Velox's name appears
   nowhere in commits, branches or PRs.
 
 ## Steps (per repo, in the plan's order)
@@ -58,7 +58,7 @@ argument-hint: "[task folder name] [ship anyway]"
      files (one command), write the message file, and run the commit (a second command). The
      approval prompt appears on the commit and says in plain words what is committed where.
 2. **Stop by mode.** `local-only`: stop after the commit. `patch`: write
-   `git format-patch <base>..HEAD` into `.flux/tasks/<task>/patches/<repo>/`, then stop; never
+   `git format-patch <base>..HEAD` into `.velox/tasks/<task>/patches/<repo>/`, then stop; never
    push. `branch-only` and `pr`: go on.
 3. **Push** as the bound account (command in `docs/accounts.md`), or `git push -u origin <branch>`
    when the repo has no binding (not on GitHub, or an `ssh` remote). If it fails (no access, wrong account, rejected),
@@ -67,7 +67,7 @@ argument-hint: "[task folder name] [ship anyway]"
    - **GitHub:** run every `gh` command with the bound account's token (see `docs/accounts.md`).
      If a PR already exists for the branch (`gh pr view <branch>`), update its
      description instead of opening another. Otherwise write the description to
-     `.flux/tasks/<task>/pr-<repo>.md` and run
+     `.velox/tasks/<task>/pr-<repo>.md` and run
      `gh pr create --base <base> --head <branch> --title "<commit subject>" --body-file <that file>`,
      adding `--draft` when the task's mode calls for a draft (`git.pr.draft`, or
      `modes.autoPrDraft` in auto mode; see `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`).

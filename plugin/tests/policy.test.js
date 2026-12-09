@@ -9,7 +9,7 @@ function ctx(over = {}, state = {}) {
   const config = merge(DEFAULTS, over);
   return {
     cwd: state.cwd || `${ROOT}/backend`,
-    findConfig: () => (state.noConfig ? null : state.broken ? (() => { throw new ConfigError('bad json'); })() : { dir: ROOT, file: `${ROOT}/flux.json`, config }),
+    findConfig: () => (state.noConfig ? null : state.broken ? (() => { throw new ConfigError('bad json'); })() : { dir: ROOT, file: `${ROOT}/velox.json`, config }),
     currentBranch: () => (state.branch === undefined ? 'feat/12-thing' : state.branch),
     changedFiles: () => state.changed || [],
   };
@@ -18,7 +18,7 @@ const PR = { git: { mode: 'pr', base: 'develop', protected: ['main', 'master', '
 const d = (cmd, c) => evaluate(cmd, c).decision;
 
 test('non-git commands are allowed untouched', () => assert.equal(d('ls -la && npm test', ctx(PR)), 'allow'));
-test('no flux.json: inert', () => assert.equal(d('git push origin main', ctx(PR, { noConfig: true })), 'allow'));
+test('no velox.json: inert', () => assert.equal(d('git push origin main', ctx(PR, { noConfig: true })), 'allow'));
 test('broken config denies writes but not reads', () => {
   assert.equal(d('git push origin feat/x', ctx(PR, { broken: true })), 'deny');
   assert.equal(d('git status', ctx(PR, { broken: true })), 'allow');
@@ -151,9 +151,9 @@ test('modes: auto never lifts the hard rules', () => {
 test('modes: taskModeFor reads the task of the current branch', () => {
   const fs = require('fs'), os = require('os'), p = require('path');
   const { taskModeFor } = require('../lib/config');
-  const root = fs.mkdtempSync(p.join(os.tmpdir(), 'flux-mode-'));
-  fs.mkdirSync(p.join(root, '.flux/tasks/3-x'), { recursive: true });
-  fs.writeFileSync(p.join(root, '.flux/tasks/3-x/task.json'), JSON.stringify({ mode: 'auto', branches: { app: 'feat/3-x' } }));
+  const root = fs.mkdtempSync(p.join(os.tmpdir(), 'velox-mode-'));
+  fs.mkdirSync(p.join(root, '.velox/tasks/3-x'), { recursive: true });
+  fs.writeFileSync(p.join(root, '.velox/tasks/3-x/task.json'), JSON.stringify({ mode: 'auto', branches: { app: 'feat/3-x' } }));
   assert.equal(taskModeFor(root, 'feat/3-x'), 'auto');
   assert.equal(taskModeFor(root, 'feat/other'), null);
   assert.equal(taskModeFor(root, null), null);
@@ -165,7 +165,7 @@ test('config: modes and notify validated', () => {
 });
 
 test('config: browser ticket source with a recipe', () => {
-  assert.equal(DEFAULTS.tickets.recipe, '.flux/portal.md');
+  assert.equal(DEFAULTS.tickets.recipe, '.velox/portal.md');
   assert.equal(validate(merge(DEFAULTS, { ...PR, tickets: { source: 'browser', writeBack: 'status' } })).length, 0);
 });
 
@@ -259,7 +259,7 @@ test('commit approval: a plain question with files, repo, branch and message', (
   const r = evaluate('git -C backend commit -m "feat(campaigns): add email channel"', c);
   assert.equal(r.decision, 'ask');
   assert.equal(r.reasons[0], 'Commit 3 files in backend on branch feat/12-thing with the message "feat(campaigns): add email channel"? You chose to approve every commit in this project.');
-  const f = evaluate('git commit -F .flux/tasks/12/commit-backend.txt', { ...c, readFile: () => 'fix(x): one\n\nbody' });
+  const f = evaluate('git commit -F .velox/tasks/12/commit-backend.txt', { ...c, readFile: () => 'fix(x): one\n\nbody' });
   assert.match(f.reasons[0], /^Commit 3 files .* "fix\(x\): one"\?/);
   const h = evaluate("git add -- a.cs && git commit -F - <<'EOF'\nfeat(y): two\n\nbody\nEOF", c);
   assert.match(h.reasons[0], /^Commit the files this command stages .* "feat\(y\): two"\?/);
@@ -338,4 +338,102 @@ test('cost: project key, dedupe, window and shares', () => {
   assert.deepEqual(s.parts.map(p => [p.who, p.share]), [['main conversation', 50], ['builder', 50]]);
   assert.match(cost.sentence(s), /20k re-read from cache.*main conversation 50%, builder 50%/);
   assert.match(cost.sentence(cost.summarize([], 0)), /No token usage/);
+});
+
+// ---- Velox was called Flux: moving a project to the new names ----
+const migrate = require('../lib/migrate');
+const { findConfig } = require('../lib/config');
+const { execFileSync } = require('child_process');
+const mfs = require('fs'), mos = require('os'), mp = require('path');
+
+function legacyProject() {
+  const dir = mfs.realpathSync(mfs.mkdtempSync(mp.join(mos.tmpdir(), 'velox-mig-')));
+  mfs.mkdirSync(mp.join(dir, 'api'));
+  execFileSync('git', ['init', '-q', mp.join(dir, 'api')]);
+  mfs.appendFileSync(mp.join(dir, 'api/.git/info/exclude'), '.flux/\nflux.json\n');
+  mfs.writeFileSync(mp.join(dir, 'flux.json'), JSON.stringify({ project: { name: 'Shop' }, repos: [{ name: 'api', path: 'api' }],
+    git: { mode: 'pr', base: 'develop', protected: ['develop'] }, tickets: { source: 'browser', recipe: '.flux/portal.md' } }, null, 2));
+  mfs.mkdirSync(mp.join(dir, '.flux/tasks/7-x'), { recursive: true });
+  mfs.writeFileSync(mp.join(dir, '.flux/tasks/7-x/task.json'), '{}');
+  mfs.writeFileSync(mp.join(dir, '.flux/portal.md'), '# recipe');
+  return dir;
+}
+const real = (c, a, o = {}) => execFileSync(c, a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...o });
+
+test('migrate: the git guard stays on in a project not yet moved', () => {
+  const dir = legacyProject();
+  const found = findConfig(mp.join(dir, 'api'));
+  assert.equal(found.legacy, true);
+  const c = { cwd: mp.join(dir, 'api'), findConfig, currentBranch: () => 'feat/1-x', changedFiles: () => [] };
+  assert.equal(d('git push origin develop', c), 'deny');
+});
+
+test('migrate: moves config, task folder, recipe path and exclude lines', () => {
+  const dir = legacyProject();
+  assert.equal(migrate.findLegacy(mp.join(dir, 'api')), dir);
+  const res = migrate.migrateFrom(mp.join(dir, 'api'), { platform: 'linux', run: (c, a, o) => (c === 'crontab' ? '' : real(c, a, o)) });
+  assert.equal(res.dir, dir);
+  assert.ok(!mfs.existsSync(mp.join(dir, 'flux.json')) && !mfs.existsSync(mp.join(dir, '.flux')));
+  assert.ok(mfs.existsSync(mp.join(dir, '.velox/tasks/7-x/task.json')));
+  const cfg = findConfig(dir);
+  assert.equal(cfg.legacy, undefined);
+  assert.equal(cfg.config.tickets.recipe, '.velox/portal.md');
+  const ex = mfs.readFileSync(mp.join(dir, 'api/.git/info/exclude'), 'utf8');
+  assert.match(ex, /^\.velox\/$/m); assert.match(ex, /^velox\.json$/m); assert.match(ex, /^\.flux\/$/m);
+  assert.equal(res.lines.length, 3);
+  // a second run finds nothing to move
+  assert.equal(migrate.migrateFrom(dir, { platform: 'linux', run: real }), null);
+});
+
+test('migrate: all or nothing when Velox files already exist', () => {
+  const dir = legacyProject();
+  mfs.mkdirSync(mp.join(dir, '.velox'));
+  const lines = migrate.migrateProject(dir, { platform: 'linux', run: (c, a, o) => (c === 'crontab' ? '' : real(c, a, o)) });
+  assert.equal(lines.length, 1); assert.match(lines[0], /^Not moved: \.velox already exists/);
+  assert.ok(mfs.existsSync(mp.join(dir, 'flux.json')) && mfs.existsSync(mp.join(dir, '.flux/portal.md')), 'nothing moved');
+  assert.ok(!mfs.existsSync(mp.join(dir, 'velox.json')));
+});
+
+test('migrate: never renames old files a repo tracks', () => {
+  const dir = legacyProject();
+  real('git', ['init', '-q', dir]);
+  real('git', ['-C', dir, 'add', 'flux.json']);
+  const lines = migrate.migrateProject(dir, { platform: 'linux', run: (c, a, o) => (c === 'crontab' ? '' : real(c, a, o)) });
+  assert.match(lines[0], /^Not moved: flux\.json is committed/);
+  assert.ok(mfs.existsSync(mp.join(dir, 'flux.json')) && mfs.existsSync(mp.join(dir, '.flux')));
+});
+
+test('migrate: scripts load through the migrating loader, the guard does not move files', () => {
+  const dir = legacyProject();
+  const { findProject } = require('../lib/config');
+  findConfig(dir); // the guard's loader
+  assert.ok(mfs.existsSync(mp.join(dir, 'flux.json')));
+  const found = findProject(dir);
+  assert.equal(found.file, mp.join(dir, 'velox.json'));
+  assert.ok(found.moved.lines.some(l => /Moved \.flux\/ to \.velox\//.test(l)));
+});
+
+test('migrate: replaces the old background check on macOS', () => {
+  const dir = legacyProject();
+  const home = mfs.mkdtempSync(mp.join(mos.tmpdir(), 'velox-home-'));
+  const plist = mp.join(home, 'Library/LaunchAgents', `com.useflux.flux.detect.${migrate.scheduleId(dir, 'Shop')}.plist`);
+  mfs.mkdirSync(mp.dirname(plist), { recursive: true }); mfs.writeFileSync(plist, '<plist/>');
+  mfs.mkdirSync(mp.join(dir, '.flux/detect')); mfs.writeFileSync(mp.join(dir, '.flux/detect/launcher.js'), '// old');
+  const calls = [], installed = [];
+  const lines = migrate.migrateProject(dir, { platform: 'darwin', home, run: (c, a, o) => (c === 'git' ? real(c, a, o) : calls.push(c)), installSchedule: x => installed.push(x) });
+  assert.ok(!mfs.existsSync(plist));
+  assert.deepEqual(calls, ['launchctl']);
+  assert.deepEqual(installed, [dir]);
+  assert.ok(!mfs.existsSync(mp.join(dir, '.velox/detect/launcher.js')), 'stale launcher removed');
+  assert.ok(lines.includes('Moved the background ticket check to Velox.'));
+});
+
+test('migrate: exclude lines are added once and only where the old ones are', () => {
+  const f = mp.join(mfs.mkdtempSync(mp.join(mos.tmpdir(), 'velox-ex-')), 'exclude');
+  mfs.writeFileSync(f, '# git\n.flux/');
+  assert.equal(migrate.updateExclude(f), true);
+  assert.equal(mfs.readFileSync(f, 'utf8'), '# git\n.flux/\n.velox/\n');
+  assert.equal(migrate.updateExclude(f), false);
+  mfs.writeFileSync(f, 'node_modules/\n');
+  assert.equal(migrate.updateExclude(f), false);
 });

@@ -14,7 +14,8 @@ const { projectKey, summarize, sentence } = require('../lib/cost');
 const [projectArg, task] = process.argv.slice(2);
 if (!projectArg || !task) { console.error('usage: cost.js <project folder> <task>'); process.exit(1); }
 const project = path.resolve(projectArg);
-const taskDir = path.join(project, '.flux', 'tasks', task);
+try { require('../lib/migrate').migrateFrom(project, { installSchedule: require('../lib/migrate').installSchedule }); } catch { /* check-config reports it */ }
+const taskDir = path.join(project, '.velox', 'tasks', task);
 if (!fs.existsSync(taskDir)) { console.error(`No task folder ${taskDir}`); process.exit(1); }
 let meta = {};
 try { meta = JSON.parse(fs.readFileSync(path.join(taskDir, 'task.json'), 'utf8')); } catch {}
@@ -53,7 +54,7 @@ for (const d of dirs) {
       let who = 'other helpers';
       try {
         const m = JSON.parse(fs.readFileSync(path.join(sub, s.replace(/\.jsonl$/, '.meta.json')), 'utf8'));
-        if (/^flux:/.test(m.agentType || '')) who = m.agentType.replace(/^flux:/, '');
+        if (/^(velox|flux):/.test(m.agentType || '')) who = m.agentType.replace(/^(velox|flux):/, '');
       } catch {}
       add(path.join(sub, s), who);
     }

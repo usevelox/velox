@@ -3,7 +3,7 @@
 
 const ID = '(?:[A-Z][A-Z0-9]+-\\d+|#\\d+|\\d+)';
 
-// Commit subjects -> { format, confidence, examples }. Format uses Flux placeholders:
+// Commit subjects -> { format, confidence, examples }. Format uses Velox placeholders:
 // {type} {scope} {desc} {id}. confidence = share of subjects that match the format.
 function inferCommitFormat(subjects) {
   const s = subjects.filter(x => x && !/^Merge /.test(x)).slice(0, 60);

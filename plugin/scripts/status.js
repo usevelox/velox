@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 'use strict';
-// Where every task in this project stands, read from its own files (.flux/tasks/*).
+// Where every task in this project stands, read from its own files (.velox/tasks/*).
 //   node status.js [project folder] [--json]
-// Groups: waiting for the user, in progress, done. Reads only; never changes anything.
+// Groups: waiting for the user, in progress, done. Reads only, except that a project set up when Velox
+// was called Flux is first moved to the new names (lib/migrate.js) and the move is reported.
 const fs = require('fs');
 const path = require('path');
-const { findConfig, ConfigError } = require('../lib/config');
+const { findProject, ConfigError } = require('../lib/config');
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');
 const start = path.resolve(args.find(a => !a.startsWith('--')) || '.');
 let found;
-try { found = findConfig(start); } catch (e) { console.error(e instanceof ConfigError ? e.message : e.stack); process.exit(1); }
-if (!found) { console.error(`No flux.json found at or above ${start}. Run /flux:setup in the project folder.`); process.exit(1); }
+try { found = findProject(start); } catch (e) { console.error(e instanceof ConfigError ? e.message : e.stack); process.exit(1); }
+if (!found) { console.error(`No velox.json found at or above ${start}. Run /velox:setup in the project folder.`); process.exit(1); }
 
 const read = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
 const NEXT = { Study: 'Clarify', Clarify: 'Plan', Plan: 'Implement', Implement: 'Verify', Verify: 'Ship', Ship: 'Report', Report: null };
@@ -52,22 +53,24 @@ function taskState(dir, name) {
   return t;
 }
 
-const tasksDir = path.join(found.dir, '.flux', 'tasks');
+const tasksDir = path.join(found.dir, '.velox', 'tasks');
 const names = fs.existsSync(tasksDir) ? fs.readdirSync(tasksDir).filter(n => fs.statSync(path.join(tasksDir, n)).isDirectory()) : [];
 const tasks = names.map(n => taskState(path.join(tasksDir, n), n)).sort((a, b) => b.updated.localeCompare(a.updated));
 const project = found.config.project.name || path.basename(found.dir);
 
 // Detection: is the project watched, and what did the last check find?
-const det = found.config.detection, seenFile = path.join(found.dir, '.flux', 'detect', 'seen.json');
+const det = found.config.detection, seenFile = path.join(found.dir, '.velox', 'detect', 'seen.json');
 let watching = null;
 if (det.options.includes('schedule')) {
   let last = ''; try { last = JSON.parse(fs.readFileSync(seenFile, 'utf8')).lastCheck || ''; } catch { /* never checked */ }
-  const ev = read(path.join(found.dir, '.flux', 'detect', 'events.md')).trim().split('\n').filter(l => l.startsWith('- ')).pop() || '';
+  const ev = read(path.join(found.dir, '.velox', 'detect', 'events.md')).trim().split('\n').filter(l => l.startsWith('- ')).pop() || '';
   watching = `Watching ${found.config.tickets.source} every ${det.schedule.every} min, ${det.schedule.days.join('/')} ${det.schedule.from}-${det.schedule.to}` +
     (last ? `; last check ${last}` : '; no check yet') + (ev ? ` (${ev.replace(/^- \S+ \S+ /, '')})` : '');
 }
-if (asJson) { console.log(JSON.stringify({ project, watching, tasks }, null, 2)); process.exit(0); }
-if (!tasks.length) { console.log(`${project}: no tasks yet. Start one with /flux:work.${watching ? '\n' + watching : ''}`); process.exit(0); }
+const moved = found.moved;
+if (asJson) { console.log(JSON.stringify({ project, watching, tasks, ...(moved ? { moved: moved.lines } : {}) }, null, 2)); process.exit(0); }
+if (moved) console.log(`Velox was called Flux: ${moved.lines.join(' ')}`);
+if (!tasks.length) { console.log(`${project}: no tasks yet. Start one with /velox:work.${watching ? '\n' + watching : ''}`); process.exit(0); }
 const out = [`${project}: ${tasks.length} task${tasks.length > 1 ? 's' : ''}`];
 if (watching) out.push(watching);
 for (const [group, label] of [['waiting', 'Waiting for you'], ['in progress', 'In progress'], ['done', 'Done']]) {

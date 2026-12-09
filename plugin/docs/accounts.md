@@ -1,7 +1,7 @@
 # Which account pushes a repo
 
 A developer may be logged in to several accounts on one git host (say a work account and a
-personal one). Flux works out once which account owns each repo, writes it into `flux.json`
+personal one). Velox works out once which account owns each repo, writes it into `velox.json`
 (`repos[].account`), and uses it for every later push and pull request without asking again.
 It never changes which account is active on the machine.
 
@@ -11,7 +11,7 @@ which logged-in `gh` account can push to its `origin`, without switching account
 tokens. Then, per repo:
 - **Bound account can push**: nothing to do.
 - **Exactly one account can push**: bind it. Write its login as `account` on that repo in
-  `flux.json` and tell the user in one line ("api now pushes as <login>").
+  `velox.json` and tell the user in one line ("api now pushes as <login>").
 - **Several accounts can push**: ask once with the question prompt (`AskUserQuestion`), the
   active account first, and bind the answer.
 - **Bound account can no longer push**: stop and tell the user. Never rebind silently.
@@ -46,4 +46,4 @@ GH_TOKEN="$(gh auth token --user <account>)" git -c credential.helper= -c "crede
 For a GitHub Enterprise host use `GH_ENTERPRISE_TOKEN` and `gh auth token --hostname <host> --user <account>`.
 For an `ssh` remote, push as usual (the SSH key decides) and still prefix `gh` commands.
 
-Never run `gh auth switch`, never print a token, never write one to a file or into `flux.json`.
+Never run `gh auth switch`, never print a token, never write one to a file or into `velox.json`.

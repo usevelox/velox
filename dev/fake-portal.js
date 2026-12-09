@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// A fake ticket portal with no API, for testing Flux's browser ticket source.
+// A fake ticket portal with no API, for testing Velox's browser ticket source.
 //   node dev/fake-portal.js [port] [--signed-out]
 // Pages: / (sign-in or redirect), /my-tasks, /tasks/<id> (status dropdown, comment box), /audit (JSON of changes),
 // /admin/add?title=...&text=... (test helper: a new ticket assigned to the developer).

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Proposes a flux.json for a project folder: repos found, stack per repo, four verbs, git facts.
+// Proposes a velox.json for a project folder: repos found, stack per repo, four verbs, git facts.
 // Usage: node detect.js <project-dir>   (prints JSON; never reads secret values)
 const fs = require('fs');
 const path = require('path');

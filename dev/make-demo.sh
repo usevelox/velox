@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds a throwaway demo project for trying Flux safely: two small repos (go + node) with local
-# bare "remotes", a develop branch, an ignored .env, and a flux.json. Nothing here is real.
+# Builds a throwaway demo project for trying Velox safely: two small repos (go + node) with local
+# bare "remotes", a develop branch, an ignored .env, and a velox.json. Nothing here is real.
 # Usage: dev/make-demo.sh <target-dir>     (target must not exist)
 set -euo pipefail
 T="${1:?target dir}"; [ -e "$T" ] && { echo "refusing: $T exists" >&2; exit 1; }
@@ -16,7 +16,7 @@ for r in api web; do
     git remote add origin "$T/remotes/$r.git"; git push -q origin main develop; git checkout -q develop )
 done
 echo "SECRET=do-not-stage" > api/.env
-cat > flux.json <<'JSON'
+cat > velox.json <<'JSON'
 {
   "version": 1,
   "project": { "name": "demo" },

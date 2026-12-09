@@ -1,5 +1,5 @@
 'use strict';
-// The developer's app as services Flux may start on this machine (database, API, web apps).
+// The developer's app as services Velox may start on this machine (database, API, web apps).
 // Pure helpers; scripts/services.js runs them.
 
 // Services to start for `wanted` (names), with everything they need, in start order.
@@ -53,7 +53,7 @@ function validateServices(services, repoNames) {
     if (s.repo != null && !repoNames.includes(s.repo)) errs.push(`${at}: repo "${s.repo}" is not one of the repos`);
     const r = parseReady(s.ready);
     if (!r) errs.push(`${at} needs "ready": the address that answers once it is up (http://localhost:<port> or tcp://localhost:<port>)`);
-    else if (!LOCAL(r.host)) errs.push(`${at}: Flux only starts services on this machine; "ready" must be a localhost address`);
+    else if (!LOCAL(r.host)) errs.push(`${at}: Velox only starts services on this machine; "ready" must be a localhost address`);
     if (s.stop != null && typeof s.stop !== 'string') errs.push(`${at}: stop must be a command`);
     if (s.wait != null && !(Number.isInteger(s.wait) && s.wait >= 5 && s.wait <= 900)) errs.push(`${at}: wait must be seconds between 5 and 900`);
     if (s.needs != null && !Array.isArray(s.needs)) errs.push(`${at}: needs must be a list of service names`);

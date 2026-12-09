@@ -1,5 +1,5 @@
 'use strict';
-// How hard each Flux helper thinks (its effort), learned per project.
+// How hard each Velox helper thinks (its effort), learned per project.
 // Each helper starts at its default effort. When a stage had to raise it (a failed fix, a page it
 // could not read), the run is recorded; if two of the last three runs needed more, the helper
 // starts one level higher in this project. Five runs in a row that never needed more bring it

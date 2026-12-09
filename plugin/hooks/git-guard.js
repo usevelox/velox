@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// PreToolUse hook for Bash (and PowerShell on Windows). Enforces the project's flux.json git policy.
-// Inert when no flux.json is found above the command's working directory.
+// PreToolUse hook for Bash (and PowerShell on Windows). Enforces the project's velox.json git policy.
+// Inert when no velox.json is found above the command's working directory.
 const path = require('path');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
@@ -47,7 +47,7 @@ process.stdin.on('end', () => {
   const r = evaluate(command, ctx);
   if (r.decision === 'allow') return process.exit(0);
   // A commit approval is a plain question for the developer; a refusal names the rule it broke.
-  const reason = r.decision === 'ask' ? r.reasons.join(' ') : 'Flux git policy: ' + r.reasons.join(' | ');
+  const reason = r.decision === 'ask' ? r.reasons.join(' ') : 'Velox git policy: ' + r.reasons.join(' | ');
   process.stdout.write(JSON.stringify({
     hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: r.decision, permissionDecisionReason: reason },
   }));

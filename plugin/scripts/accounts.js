@@ -2,12 +2,12 @@
 'use strict';
 // Which logged-in GitHub account can push to each repo? Read-only: never switches the active
 // account and never prints a token. Usage:
-//   node accounts.js [project folder]        repos from flux.json
-//   node accounts.js --repo <path> [...]     ad hoc repos, no flux.json needed
+//   node accounts.js [project folder]        repos from velox.json
+//   node accounts.js --repo <path> [...]     ad hoc repos, no velox.json needed
 // Prints JSON: { accounts: [{host, login, active}], repos: [{name, path, remote, host, slug,
 //   transport, bound, access: [{login, push}], verdict, suggest}] }
 const path = require('path');
-const { findConfig, ConfigError } = require('../lib/config');
+const { findProject: findConfig, ConfigError } = require('../lib/config');
 const { run, parseRemote, ghAccounts, canPush } = require('../lib/github');
 
 const argv = process.argv.slice(2);
@@ -18,7 +18,7 @@ if (argv[0] === '--repo') {
   let found;
   try { found = findConfig(path.resolve(argv[0] || '.')); }
   catch (e) { console.error(e instanceof ConfigError ? e.message : e.stack); process.exit(1); }
-  if (!found) { console.error('No flux.json found. Run /flux:setup, or pass --repo <path>.'); process.exit(1); }
+  if (!found) { console.error('No velox.json found. Run /velox:setup, or pass --repo <path>.'); process.exit(1); }
   repos = found.config.repos.map(r => ({ name: r.name || r.path, abs: path.resolve(found.dir, r.path), bound: r.account || null }));
 }
 

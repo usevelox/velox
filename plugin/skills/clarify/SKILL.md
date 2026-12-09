@@ -1,17 +1,17 @@
 ---
 name: clarify
-description: Flux stage 4, Clarify. Takes the candidate questions from a task's study.md, settles the ones the code can answer, asks the user only the judgment calls through the question prompt, and writes decisions.md. Use after /flux:study, or when the user says "/flux:clarify" or "ask me the questions for this task".
+description: Velox stage 4, Clarify. Takes the candidate questions from a task's study.md, settles the ones the code can answer, asks the user only the judgment calls through the question prompt, and writes decisions.md. Use after /velox:study, or when the user says "/velox:clarify" or "ask me the questions for this task".
 argument-hint: "[task folder name, default: the most recently studied task]"
 ---
 
-# /flux:clarify — settle the open questions before planning
+# /velox:clarify — settle the open questions before planning
 
 ## Inputs
-- `flux.json`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"` to locate it. If none
-  exists, stop and tell the user to run `/flux:setup`.
-- The task folder under `<project folder>/.flux/tasks/`: the argument if given, else the folder
+- `velox.json`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"` to locate it. If none
+  exists, stop and tell the user to run `/velox:setup`.
+- The task folder under `<project folder>/.velox/tasks/`: the argument if given, else the folder
   whose `study.md` changed most recently. If several are equally likely, ask which one with the
-  question prompt. If the folder has no `study.md`, stop and tell the user to run `/flux:study`.
+  question prompt. If the folder has no `study.md`, stop and tell the user to run `/velox:study`.
 - Read `study.md` fully, and `decisions.md` if it already exists (earlier answers stand unless
   the user changes them; do not ask them again).
 
@@ -20,11 +20,11 @@ argument-hint: "[task folder name, default: the most recently studied task]"
   naming users will see, trade-offs between valid approaches, anything the ticket leaves open.
 - **Settle the rest yourself from the code**: which library, which existing pattern, where a
   thing already lives, what a function currently does. Answer from `code-map.md`; for what it
-  lacks, ask `flux:reader` all such questions in one call (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`)
+  lacks, ask `velox:reader` all such questions in one call (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`)
   rather than searching the repos here. Cite the file. If the code does not settle it, it is a
   judgment question after all.
-- **Never ask about Flux's own mechanics**: branch names, commit format, ticket ids of untracked
-  tasks and the git policy are already set by `flux.json` and the Plan stage. Drop such questions.
+- **Never ask about Velox's own mechanics**: branch names, commit format, ticket ids of untracked
+  tasks and the git policy are already set by `velox.json` and the Plan stage. Drop such questions.
 - No fabrication: never answer a judgment question on the user's behalf, and never present a
   guess as something the code shows.
 - Ask with Claude Code's question prompt (the `AskUserQuestion` tool), never as a wall of text in
@@ -51,7 +51,7 @@ Read the mode from `task.json` (`${CLAUDE_PLUGIN_ROOT}/docs/modes.md`):
 - `hands-on`: as below, every judgment call goes to the user.
 - `hybrid`: ask the user only the **big** questions; answer the routine ones yourself.
 - `auto`: ask nothing; answer every question with your recommendation.
-Questions you answer go under "Decided by Flux (<mode> mode)" in `decisions.md`, one line each
+Questions you answer go under "Decided by Velox (<mode> mode)" in `decisions.md`, one line each
 with the reason. When you ask, notify first:
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "<task>" "<n> questions are waiting for you"`.
 
@@ -67,10 +67,10 @@ with the reason. When you ask, notify first:
 4. If an answer opens a new question that blocks planning, ask it in one more prompt. Do not
    go round more than twice; anything still unclear after that goes under "Still open".
 5. **Questions for the writer.** If the developer chose "I don't know, ask the writer" on any
-   question, write `.flux/tasks/<task>/writer-questions.md`: one short message in the developer's
+   question, write `.velox/tasks/<task>/writer-questions.md`: one short message in the developer's
    own voice to the person who wrote the ticket (by the name the ticket shows, else "Hi"), that
    quotes the ticket line in doubt and asks each question with its likely choices, so the writer
-   can answer in one line each. No mention of Flux, no tool talk. Show the message in chat ready
+   can answer in one line each. No mention of Velox, no tool talk. Show the message in chat ready
    to copy, then ask with the question prompt how to send it:
    - "I'll send it myself (Recommended)";
    - "Post it on the ticket for me", offered only when `tickets.source` is `github` (a comment on
@@ -78,7 +78,7 @@ with the reason. When you ask, notify first:
      `browser` (the recipe's comment step in `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md`).
      Post exactly the message shown, once, and log where it went.
    Those questions go under "Waiting for the writer" in `decisions.md`.
-6. Write `.flux/tasks/<task>/decisions.md`:
+6. Write `.velox/tasks/<task>/decisions.md`:
    ```markdown
    # Decisions: <task folder name>
    Date: <YYYY-MM-DD>
@@ -86,14 +86,14 @@ with the reason. When you ask, notify first:
    ## Decided by the user
    1. <question in plain words>: **<answer>**. <what it means for the work, one line>
 
-   ## Decided by Flux (<mode> mode)
+   ## Decided by Velox (<mode> mode)
    1. <question>: **<answer>**. <why this was the recommendation, one line>
 
    ## Settled from the code (the user may overrule)
    1. <question>: **<answer>** (`<file path>`)
 
    ## Assumed (confirm with the writer)
-   1. <routine question the developer could not answer>: **<Flux's likely answer>**. <why>
+   1. <routine question the developer could not answer>: **<Velox's likely answer>**. <why>
 
    ## Waiting for the writer
    1. <big question sent to the writer>: <the likely choices>. Sent: <by the developer | posted on the ticket>
@@ -115,7 +115,7 @@ with the reason. When you ask, notify first:
    must be answered first. The log entry's state is "waiting for the writer" in that case.
 
 ## When the writer replies
-Clarify runs again when the task resumes (`/flux:work`, `/flux:clarify`, or the developer pastes
+Clarify runs again when the task resumes (`/velox:work`, `/velox:clarify`, or the developer pastes
 the reply). First look for the reply yourself: for a GitHub issue run `tickets-github.js get` and
 read comments newer than `writer-questions.md`; for a portal, the recipe's *read* step. Otherwise
 use what the developer pasted. Move each answered question from "Waiting for the writer" to

@@ -1,15 +1,15 @@
 ---
 name: plan
-description: Flux stage 5, Plan. Turns a task's study.md and decisions.md into plan.md (files per repo, approach, test plan, out of scope, risks) and waits for the user's approval before any code is written. Use after /flux:clarify, or when the user says "/flux:plan" or "plan this task".
+description: Velox stage 5, Plan. Turns a task's study.md and decisions.md into plan.md (files per repo, approach, test plan, out of scope, risks) and waits for the user's approval before any code is written. Use after /velox:clarify, or when the user says "/velox:plan" or "plan this task".
 argument-hint: "[task folder name, default: the most recently clarified task]"
 ---
 
-# /flux:plan — agree how before writing code
+# /velox:plan — agree how before writing code
 
 ## Inputs
-- `flux.json`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"` to locate it. If none
-  exists, stop and tell the user to run `/flux:setup`.
-- The task folder under `<project folder>/.flux/tasks/`: the argument if given, else the folder
+- `velox.json`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"` to locate it. If none
+  exists, stop and tell the user to run `/velox:setup`.
+- The task folder under `<project folder>/.velox/tasks/`: the argument if given, else the folder
   whose `decisions.md` changed most recently. If several are equally likely, ask which one with
   the question prompt.
 - `study.md` and `decisions.md` from that folder. If `decisions.md` is missing, run the Clarify
@@ -24,9 +24,9 @@ argument-hint: "[task folder name, default: the most recently clarified task]"
   bugs or clean-ups you notice go under "Out of scope", never into the change list.
 - Check the code the plan touches is still as the study says; the decisions may have moved the
   scope. Work from `code-map.md`; when the plan needs files or details the map lacks, ask
-  `flux:reader` in one call (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`) rather than searching the
+  `velox:reader` in one call (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`) rather than searching the
   repos here. Name real files, not guesses. A new file is marked as new.
-- Use the repo's own verbs from `flux.json` for the test plan; do not invent commands. If a verb
+- Use the repo's own verbs from `velox.json` for the test plan; do not invent commands. If a verb
   is `null`, say so and say how the change will be checked instead.
 - **Start from the base branch.** Work branches start from `git.base`. If the ticket depends on
   work that is not merged yet (another open PR), say so in "Risks" and ask the user (in `auto`
@@ -35,9 +35,9 @@ argument-hint: "[task folder name, default: the most recently clarified task]"
 - Read, do not change code. This stage writes only `plan.md` and its log entry.
 
 ## Steps
-1. Work out the branch name per repo from `git.branchPattern` in `flux.json`. If the task has
+1. Work out the branch name per repo from `git.branchPattern` in `velox.json`. If the task has
    no ticket id, drop the `{id}` part and the separator after it.
-2. Write `.flux/tasks/<task>/plan.md`:
+2. Write `.velox/tasks/<task>/plan.md`:
    ```markdown
    # Plan: <task folder name>
    Date: <YYYY-MM-DD>
@@ -94,5 +94,5 @@ argument-hint: "[task folder name, default: the most recently clarified task]"
 
 ## When the question prompt is unavailable
 In a run with no one to approve, write `plan.md` with `Status: waiting for approval`, say so,
-and stop. Never treat silence as approval. (In `auto` mode Flux approves the plan itself, as
+and stop. Never treat silence as approval. (In `auto` mode Velox approves the plan itself, as
 above, unless one of the pause conditions holds.)
