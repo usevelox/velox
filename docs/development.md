@@ -95,7 +95,7 @@ Options are independent: any combination can be on, and each can be switched off
 | Feature | Status | Notes |
 |---|---|---|
 | Plugin skeleton (`plugin/`), installable with `claude --plugin-dir` | **done** | manifest, hooks, skills, scripts, tests; `claude plugin validate` passes |
-| One-command install via plugin marketplace (`.claude-plugin/marketplace.json`) | **done, verified from GitHub** | `claude plugin install velox --marketplace usevelox/velox`; installed from GitHub on the owner's Mac on 2026-12-05 as `velox@usevelox`. Works for others once the repository is public or they are invited |
+| One-command install via plugin marketplace (`.claude-plugin/marketplace.json`) | **done, verified from GitHub** | `claude plugin install velox --marketplace usevelox/velox`; installed from GitHub on the owner's Mac (as `flux@useflux` on 2026-12-05, as `velox@usevelox` on 2026-12-09). Public since 2026-12-09; an anonymous clone works |
 | Git policy hook (deny outside policy, ask before commit) | **done, verified live** | 36 unit tests, the hook fed with real events, and `dev/live-test.sh` in real headless sessions on 2026-12-03: a feature-branch push landed (control), a push to the protected base was refused with the Velox reason and the remote ref did not move |
 | Secrets-path hook | **done** | same hook; denies staging paths matching `secrets.paths`, incl. `add -A` / `commit -a` |
 | Per-project config (`velox.json`) + `/velox:setup` | **done; rewritten 2026-12-06 to learn first and ask only the gaps; detection verified on the replica, the new flow not yet run interactively** | loader with defaults + validation; secrets by reference only. Setup learns the repos, verbs, base branch, commit and branch conventions, accounts and secret paths on its own, decides every safe default itself, asks only what it cannot find out (always the ticket source; the base branch only when the history is unclear; account or identity only when ambiguous), then shows everything on one summary screen ("Looks good" / "Change something" / "Explain something"). No question quota; never asks the developer to install anything |
@@ -200,7 +200,7 @@ Where things stand on 2026-12-09 (v0.15.0):
 - The whole cycle is built and has run on the owner's real project (Study to Ship, then Report), with the
   helpers (v0.14.0) not yet tried on a real ticket. Verified on the sandbox repository end to end (GitHub
   issue to draft PR) and on local demos; see the feature table for what is verified where.
-- Renamed from Flux to Velox, with a public README and an MIT licence; the repository is still private.
+- Renamed from Flux to Velox, with a public README and an MIT licence; the repository is public since 2026-12-09 (the sandbox repository stays private).
 
 Next, each discussed with the owner before building (see `CLAUDE.md`):
 1. Go live, part 2: done 2026-12-09 except the directory submission, which the owner makes at
