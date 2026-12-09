@@ -43,8 +43,8 @@ argument-hint: "[task folder name, default: the most recently approved plan]"
      `git switch --no-track -c <branch> origin/<base>` (no upstream yet: Ship sets it when it
      pushes, so a push can never land on the base); in `local-only` or `patch` mode, or when there is no
      remote, `git switch -c <branch> <base>`. If the base cannot be fetched, say so and ask.
-   - When `tickets.source` is `browser` and `tickets.writeBack` is `link` or `status`, move the
-     ticket to its *Started* status (*status* step of `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md`).
+   - Study marked the ticket as started already (`task.json` "started"). Only if it did not (for
+     example a task begun before this rule), do it now as Study describes.
 2. **Write the code** following "Order of work" in `plan.md`, including the automated tests the
    test plan names.
 3. **Verify**: read and follow `${CLAUDE_PLUGIN_ROOT}/skills/verify/SKILL.md` for this task.

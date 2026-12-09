@@ -2,6 +2,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const { hostOf, hasTestLabel, isTestAccountSource } = require('./apptest');
+
 const FILE = 'flux.json';
 
 class ConfigError extends Error {}
@@ -38,6 +40,9 @@ const DEFAULTS = {
       '**/Dockerfile', '**/*auth*/**', '**/*permission*/**', '**/*security*/**'],
   },
   notify: { machine: true },          // a notification on the developer's machine at each gate
+  // The developer's own app, for trying a change in the browser (Verify). Test accounts are stored
+  // by where they live (a seed, fixture or example file), never by value; used only on a test host.
+  app: { repo: null, url: null, testHosts: [], accounts: [] },
 };
 
 const MODES = ['hands-on', 'hybrid', 'auto'];
@@ -106,6 +111,18 @@ function validate(c) {
     if (!ref || typeof ref !== 'object' || !(ref.env || ref.file || ref.keychain))
       errs.push(`secrets.refs.${name} must say where the value lives: {env}, {file} or {keychain}; never the value`);
   }
+  const app = c.app || {};
+  if (app.url != null && !hostOf(app.url)) errs.push('app.url must be an address such as http://localhost:3000');
+  if (app.repo != null && !c.repos.some(r => r.name === app.repo)) errs.push(`app.repo "${app.repo}" is not one of the repos`);
+  if (!Array.isArray(app.testHosts)) errs.push('app.testHosts must be a list of test server addresses');
+  else for (const h of app.testHosts) if (!hasTestLabel(hostOf(h) || h))
+    errs.push(`app.testHosts: ${h} does not look like a test server (its name needs a staging, dev, test, qa or similar part)`);
+  if (!Array.isArray(app.accounts)) errs.push('app.accounts must be a list');
+  else app.accounts.forEach((a, i) => {
+    if (!a || typeof a !== 'object' || !a.role || !a.from) errs.push(`app.accounts[${i}] needs a role and a from (the file it comes from)`);
+    else if (!isTestAccountSource(a.from)) errs.push(`app.accounts[${i}].from must be a seed, fixture, example or test file inside the project, never a secrets file`);
+    if (a && (a.password || a.secret || a.token)) errs.push(`app.accounts[${i}] must say where the account lives, never hold its password`);
+  });
   return errs;
 }
 

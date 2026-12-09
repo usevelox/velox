@@ -49,6 +49,13 @@ function canPush(host, login, slug) {
   return out === 'true';
 }
 
+// A project board's status that means "being worked on": In Progress, Doing, Started, WIP...
+function startedOption(options) {
+  const names = (options || []).map(o => (typeof o === 'string' ? { name: o } : o));
+  return names.find(o => /^(in[\s_-]?progress|doing|started|in[\s_-]?development|working|active|wip|in[\s_-]?work)$/i.test(o.name.trim()))
+    || names.find(o => /progress/i.test(o.name)) || null;
+}
+
 // Priority from labels: p0/critical/urgent/blocker = 0, p1/high = 1, p2/medium/normal = 2, none = 2.5, p3/low = 3.
 function priority(labels) {
   let best = null;
@@ -63,4 +70,4 @@ function priority(labels) {
   }
   return best === null ? 2.5 : best;
 }
-module.exports = { run, parseRemote, originOf, ghAccounts, envFor, gh, canPush, priority };
+module.exports = { startedOption, run, parseRemote, originOf, ghAccounts, envFor, gh, canPush, priority };

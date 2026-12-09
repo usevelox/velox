@@ -13,6 +13,7 @@ there, so someone who never saw the chat can follow the whole task.
 | `plan.md` | Plan | Changes per repo, order of work, test plan, risks; its `Status:` line |
 | `log.md` | every stage | The running record of what Flux did, in plain language |
 | `pr-<repo>.md` | Ship | The pull request description per repo |
+| `screens/` | Verify | Screenshots of the change tried in the running app (only when the project has an app) |
 
 Outside the task folder, Report writes `<featuresDir>/<task>.md` and `<featuresDir>/INDEX.md`
 (the feature reports, default `features/` in the project folder) and keeps

@@ -18,11 +18,19 @@ argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <s
   is missing and stop.
 
 ## Hard rules
-- **Never type a password, code or token, and never store one.** If the portal shows a sign-in
-  page, notify (`node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "Flux" "Please sign in to the portal"`),
-  ask the user to sign in in the browser window, and wait for them to say it is done.
+- **Never type a password, code or token, never store one, and never submit a sign-in form**,
+  even one the browser filled in by itself. The portal is a real system with the developer's
+  real account: only the developer signs in. (Test accounts are a different thing, for the
+  developer's own app on a test host only: see `${CLAUDE_PLUGIN_ROOT}/docs/test-accounts.md`.)
+- **When the portal shows a sign-in page**: bring the sign-in page up in Flux's browser, notify
+  (`node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "Flux" "Please sign in to the portal in Flux's browser"`),
+  and say in one line that you are waiting. Then wait without asking: check the page about every
+  15 seconds (the browser's wait tool, or a fresh look at the page) for the recipe's *signed in*
+  sign, for up to 10 minutes, and carry on by yourself as soon as it shows. Only if it never
+  shows, ask whether to keep waiting or stop. A background check never waits: it reports
+  "signed out" as it does today.
 - **Only the developer's own statuses.** Flux sets only the recipe's *Started* and *Submitted*
-  statuses, and only on tickets assigned to the developer. Never a reviewer-only status, never
+  statuses (and undoes its own *Started* when the developer asks, see *status*), and only on tickets assigned to the developer. Never a reviewer-only status, never
   another person's ticket, never a field the recipe does not mention.
 - **Attachments are read in the browser only**: look at screenshots, read documents on the page.
   Never download or save them. (The browser tool may keep its own page snapshots, e.g. in
@@ -35,7 +43,9 @@ argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <s
 
 ## teach — make the recipe with the user
 1. Ask the user for the portal's address (or read it from an existing recipe) and open it.
-   If a sign-in page shows, follow the sign-in rule above.
+   If a sign-in page shows, follow the sign-in rule above. Once, tell the developer in one line
+   that they can save the portal password in Chrome's own password manager inside Flux's browser,
+   so a later sign-in is one click on their side (Chrome fills it, they press the button).
 2. Ask the user, with the question prompt where choices fit, where their assigned tickets are
    listed, which status names mean *not started*, *started*, *submitted*, and which belong to
    reviewers. Look at the page to propose answers first ("I see a 'My tasks' view with these
@@ -65,6 +75,8 @@ with `[removed by Flux]`.
 Only when `tickets.writeBack` is `link` or `status`. Set the recipe's *Started* or *Submitted*
 status with the recipe's steps, then reload the ticket and confirm the new status shows. If the
 ticket is in a status the recipe does not list as the step before, do not change it; tell the user.
+The one way back: when the developer stops a task before any code and asks to undo the start,
+set the status recorded in `task.json` "started.from" (a *not started* status), nothing else.
 
 ## comment — post a comment
 Only when `tickets.writeBack` is `status`. Post the text of the given file in the comment box,

@@ -39,6 +39,23 @@ argument-hint: "<#issue number, issue URL, ticket text, or path to a file>"
    asked now) as described in `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`.
    Save the ticket as `.flux/tasks/<task>/ticket.md`, unchanged, in the format given in
    `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md` (any secret value in it is replaced, never kept).
+   **Then mark the ticket as started, before anything else is discussed**, so the reviewer and
+   the team see it is being worked on (`${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`, "Started"):
+   - `tickets.source` `browser` and `tickets.writeBack` `link` or `status`: the *status* step of
+     `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md` to *Started*, unless it is already there.
+   - `tickets.source` `github` and `tickets.writeBack` `link` or `status`: run
+     `node "${CLAUDE_PLUGIN_ROOT}/scripts/tickets-github.js" board <number> start` from the project
+     folder. It moves the issue on each project board that holds it to that board's "in
+     progress" status; an issue on no board is left as it is. If it answers `needsPermission`,
+     tell the developer once per project, in plain words, that GitHub needs their one-time
+     approval before Flux can move issues on project boards, with the `how` command to run
+     themselves (it opens GitHub in their browser), and note in `.flux/notes.md` that they were
+     told, so later tasks do not repeat it. Carry on either way.
+   - Otherwise (a pasted ticket, `writeBack` `none`): nothing.
+   Record what was there before in `task.json` as `"started": { "where": "portal" | "board",
+   "from": "<previous status, per board for GitHub>" }`, so it can be put back. Say it in one line
+   ("Moved to In Progress so the team sees you've started"). A task that resumes is already
+   started: skip this.
 3. For each repo in `flux.json`, find the code the task touches. Prefer a read-only exploration
    subagent for wide searches; read the key files yourself. Note entry points, data models,
    existing tests, and anything that already does part of the job.

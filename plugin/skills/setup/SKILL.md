@@ -46,6 +46,13 @@ Run, and read the JSON of each:
   (`gh issue list --assignee @me --state open --limit 5`, run as that account per accounts.md).
 - If a verb is missing, look once at the repo's own files (package scripts, Makefile, README,
   CI workflow) for the command the team uses.
+- The app, if the project has one people use in a browser: which repo serves the pages, and its
+  local address (the port in the dev script, launch settings, a README line, an example env
+  file). Whether it has a sign-in page (a login route or screen in the code).
+- Test accounts for that app, following `${CLAUDE_PLUGIN_ROOT}/docs/test-accounts.md`: look only
+  in the project's own seed, fixture, example and end-to-end test files for users with
+  passwords, and note each file and the role of each user (admin, agent, customer...). Never
+  open secrets files for this, and never print, copy or remember a password value.
 
 ## 3. Decide (no questions)
 Fill everything below yourself; it goes on the summary screen, not into questions.
@@ -73,6 +80,7 @@ Fill everything below yourself; it goes on the summary screen, not into question
 | Features folder for reports | `features` |
 | flux.json | personal: kept out of git |
 | Write-back for GitHub issues | `link` ("Closes #n" in the pull request, nothing else) |
+| App address | the local address found; none if the project has no browser app |
 
 ## 4. Ask only the gaps
 Ask, in as few prompts as possible (related questions together, up to four per prompt), only the
@@ -96,6 +104,15 @@ says in plain words what happens; add "Explain this to me" wherever a term may b
 - **Commit identity**: only when accounts.md says to ask.
 - **Verbs**: only when a repo has no build and no test command and none was found in its files:
   ask for the test command (recommend "None").
+- **Test accounts**: only when the app has a sign-in page. Say why: "Flux can sign in to your app
+  on this machine to try each change in the browser, the way you would." When accounts were
+  found, name the roles and the file, never the passwords; choices: "Yes, on my local app
+  (Recommended)", "Yes, also on a test server" (then ask its address; only a name with staging,
+  dev, test, qa or similar in it is accepted), "No, don't sign in". When none were found:
+  "Is there a seed, fixture or example file with test users?" with "No, skip this
+  (Recommended)" and the developer may type a path. Say plainly that real accounts and secrets
+  files (such as a `.secrets` folder) are never used to sign in, and Flux never signs in to a
+  live site.
 
 If the developer picks "Explain this to me" or answers with a question, explain in two or three
 sentences with an example from this project, then ask the same question again.
@@ -104,7 +121,8 @@ sentences with an example from this project, then ask the same question again.
 Show a short plain list, grouped as: project and repos (with each repo's account), how work is
 saved (base branch, branch name example built from the pattern, commit message example built
 from the format, approvals, pull requests), tickets (source and what Flux may change), safety
-(secret paths, protected branches), and the defaults (mode, notifications, checks). Mark learned
+(secret paths, protected branches), trying changes in the browser (the app's address and which
+test accounts, by role), and the defaults (mode, notifications, checks). Mark learned
 values with "learned from your history". Then ask: "Looks good (Recommended)" /
 "Change something" / "Explain something". For "Change something", ask what to change (they type
 it), apply it, and show the summary again.
@@ -124,7 +142,9 @@ it), apply it, and show the summary again.
      "detection": { "options": ["manual"] },
      "report": { "featuresDir": "features", "diagrams": true },
      "modes": { "default": "ask", "autoPrDraft": false },
-     "notify": { "machine": true }
+     "notify": { "machine": true },
+     "app": { "repo": "<repo serving the pages>", "url": "http://localhost:3000", "testHosts": [],
+              "accounts": [ { "role": "admin", "from": "db/seed.sql", "note": "the admin user in the seed" } ] }
    }
    ```
    Ticket source values: `github`, `browser` (web portal), `manual`. Write-back values: `none`,

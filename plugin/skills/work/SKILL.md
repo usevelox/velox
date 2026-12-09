@@ -38,7 +38,16 @@ which waits for approval, Implement, Verify, Ship, which asks before each commit
 If a task folder for the chosen issue already exists, continue from its last finished stage
 (read its `log.md`) instead of starting over.
 
+## Stopping before any code
+If the developer stops the task before Implement has written code (it is not theirs, not now,
+waiting on something else), and `task.json` shows Flux marked the ticket as started, ask once with
+the question prompt: "Move <ticket> back to <previous status>? The team currently sees it in
+progress." with "Move it back (Recommended)" and "Leave it in progress". To move it back: the
+portal's status step with the previous status (the recipe's *not started* status), or
+`tickets-github.js board <number> set "<previous status>"`. Log the answer.
+
 ## Rules
 - Nothing Flux posts or names mentions Flux; see principle "Invisible to others" in
   `${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`.
-- Selecting writes nothing to the ticket system.
+- Selecting writes nothing to the ticket system; the chosen ticket is marked as started by Study,
+  first thing, before any question.

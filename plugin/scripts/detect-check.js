@@ -93,7 +93,7 @@ try {
       '--max-turns', '40', '--allowedTools', 'mcp__playwright', 'Read', 'Write', 'Glob', 'Bash(node:*)'];
     // A hidden browser on the same Flux profile as the interactive one, so the sign-in is shared.
     const mcp = process.env.FLUX_DETECT_MCP_CONFIG || JSON.stringify({ mcpServers: { playwright: { command: 'npx',
-      args: ['-y', '@playwright/mcp@latest', '--browser', 'chrome', '--headless', '--user-data-dir', path.join(pluginDataDir(), 'browser')] } } });
+      args: ['-y', '@playwright/mcp@0.0.86', '--browser', 'chrome', '--headless', '--user-data-dir', path.join(pluginDataDir(), 'browser')] } } });
     cargs.push('--strict-mcp-config', '--mcp-config', mcp);
     execFileSync(claudeBin(), cargs, { cwd: dir, stdio: ['ignore', 'ignore', 'pipe'], timeout: 6 * 60 * 1000 });
     const res = readJson(outFile, null);

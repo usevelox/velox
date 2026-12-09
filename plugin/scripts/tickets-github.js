@@ -5,10 +5,13 @@
 //   node tickets-github.js list [--limit N]            open issues per tickets.filter, best first (JSON)
 //   node tickets-github.js get <number|issue URL>      the issue and all comments, as ticket.md text
 //   node tickets-github.js comment <number> <file>     post a comment from a file (writeBack: status)
+//   node tickets-github.js board <number> start        on each project board holding the issue, set its
+//                                                      status to the board's "in progress" option (JSON)
+//   node tickets-github.js board <number> set <name>   set the board status back to <name> (JSON)
 // Options: --project <folder> (default: current directory)
 const path = require('path');
 const { findConfig, ConfigError } = require('../lib/config');
-const { parseRemote, originOf, gh, priority } = require('../lib/github');
+const { parseRemote, originOf, gh, priority, startedOption } = require('../lib/github');
 
 function fail(msg) { console.error(msg); process.exit(1); }
 
@@ -99,6 +102,49 @@ if (cmd === 'list') {
   try { gh(['issue', 'comment', arg1.replace(/^#/, ''), '-R', t.slug, '--body-file', path.resolve(arg2)], { host: t.host, login: t.login, throwOnError: true }); }
   catch (e) { fail(`could not comment on ${t.slug}#${arg1}: ${String(e.stderr || e.message).trim().split('\n')[0]}`); }
   console.log(`Commented on ${t.slug}#${arg1.replace(/^#/, '')} as ${t.login || 'the active account'}.`);
+} else if (cmd === 'board') {
+  // Project boards (GitHub Projects): read the issue's items and their Status, then set it.
+  const number = String(arg1 || '').replace(/^#/, '');
+  if (!/^\d+$/.test(number) || !['start', 'set'].includes(arg2) || (arg2 === 'set' && !args[3])) fail('usage: board <number> start | board <number> set "<status name>"');
+  const t = target();
+  const [owner, name] = t.slug.split('/');
+  const q = `query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){projectItems(first:10){nodes{
+    id project{ id title field(name:"Status"){ ... on ProjectV2SingleSelectField{ id options{ id name } } } }
+    fieldValueByName(name:"Status"){ ... on ProjectV2ItemFieldSingleSelectValue{ name } } } } } } }`;
+  let data;
+  try { data = JSON.parse(gh(['api', 'graphql', '-f', `query=${q}`, '-f', `o=${owner}`, '-f', `r=${name}`, '-F', `n=${number}`], { host: t.host, login: t.login, throwOnError: true })); }
+  catch (e) {
+    const msg = String(e.stderr || e.message);
+    if (/INSUFFICIENT_SCOPES|read:project/.test(msg)) {
+      console.log(JSON.stringify({ moved: [], needsPermission: true, account: t.login || '(active account)',
+        how: `gh auth refresh -h ${t.host} -s project${t.login ? ' -u ' + t.login : ''}` }));
+      process.exit(0);
+    }
+    fail(`could not read the project boards of ${t.slug}#${number}: ${msg.trim().split('\n')[0]}`);
+  }
+  const items = (((data.data || {}).repository || {}).issue || {}).projectItems;
+  const nodes = items ? items.nodes : [];
+  const moved = [], skipped = [];
+  for (const it of nodes) {
+    const field = it.project.field;
+    if (!field || !field.options) { skipped.push({ board: it.project.title, why: 'no Status field' }); continue; }
+    const before = it.fieldValueByName ? it.fieldValueByName.name : null;
+    const target = arg2 === 'start' ? startedOption(field.options) : field.options.find(o => o.name.toLowerCase() === args[3].toLowerCase());
+    if (!target) { skipped.push({ board: it.project.title, why: arg2 === 'start' ? 'no "in progress" status' : `no status named ${args[3]}` }); continue; }
+    if (before === target.name) { skipped.push({ board: it.project.title, why: `already ${before}` }); continue; }
+    const m = `mutation{updateProjectV2ItemFieldValue(input:{projectId:"${it.project.id}",itemId:"${it.id}",fieldId:"${field.id}",value:{singleSelectOptionId:"${target.id}"}}){projectV2Item{id}}}`;
+    try { gh(['api', 'graphql', '-f', `query=${m}`], { host: t.host, login: t.login, throwOnError: true }); }
+    catch (e) {
+      const msg = String(e.stderr || e.message);
+      if (/INSUFFICIENT_SCOPES|scope/.test(msg)) {
+        console.log(JSON.stringify({ moved, needsPermission: true, account: t.login || '(active account)', how: `gh auth refresh -h ${t.host} -s project${t.login ? ' -u ' + t.login : ''}` }));
+        process.exit(0);
+      }
+      skipped.push({ board: it.project.title, why: msg.trim().split('\n')[0] }); continue;
+    }
+    moved.push({ board: it.project.title, from: before, to: target.name });
+  }
+  console.log(JSON.stringify({ issue: `${t.slug}#${number}`, onBoards: nodes.length, moved, skipped }));
 } else {
-  fail('usage: tickets-github.js list [--limit N] | get <number|URL> | comment <number> <file>  [--project <folder>]');
+  fail('usage: tickets-github.js list [--limit N] | get <number|URL> | comment <number> <file> | board <number> start|set <name>  [--project <folder>]');
 }

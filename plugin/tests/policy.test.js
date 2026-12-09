@@ -217,3 +217,39 @@ test('conventions: base is where feature merges land', () => {
   assert.equal(r.base, 'develop'); assert.equal(r.confident, true);
   assert.equal(pickBase({ main: [] }).base, null);
 });
+
+const { isTestHost, isTestAccountSource } = require('../lib/apptest');
+test('test accounts: only local hosts and named test servers', () => {
+  for (const u of ['http://localhost:3000', 'http://127.0.0.1:5000/login', 'http://[::1]:8080', 'http://app.localhost', 'https://shop.test'])
+    assert.equal(isTestHost(u).ok, true, u);
+  assert.equal(isTestHost('https://staging.example.com', []).ok, false, 'not named');
+  assert.equal(isTestHost('https://staging.example.com', ['staging.example.com']).ok, true);
+  assert.equal(isTestHost('https://app-dev.example.com/x', ['https://app-dev.example.com']).ok, true);
+  assert.equal(isTestHost('https://qa2.example.io', ['qa2.example.io']).ok, true);
+  assert.equal(isTestHost('https://portal.example.com', ['portal.example.com']).ok, false, 'named but no test label');
+  assert.equal(isTestHost('https://example.dev', ['example.dev']).ok, false, 'a .dev top-level domain does not count');
+  assert.equal(isTestHost('https://developer.example.com', ['developer.example.com']).ok, false);
+  assert.equal(isTestHost('not a url').ok, false);
+});
+test('test accounts: values come only from seed, fixture or example files', () => {
+  for (const f of ['db/seed.sql', 'test/fixtures/users.json', '.env.example', 'config/appsettings.Development.example.json', 'e2e/users.ts', 'docs/demo-users.md'])
+    assert.equal(isTestAccountSource(f), true, f);
+  for (const f of ['.secrets/users.json', '.env', '.env.local', 'config/prod.json', '/etc/passwd', '../other/seed.sql', 'certs/test.key'])
+    assert.equal(isTestAccountSource(f), false, f);
+});
+test('config: app block validated', () => {
+  const { validate, DEFAULTS } = require('../lib/config');
+  const base = JSON.parse(JSON.stringify(DEFAULTS));
+  base.repos = [{ name: 'web', path: 'web', verbs: {} }];
+  assert.deepEqual(validate({ ...base, app: { repo: 'web', url: 'http://localhost:3000', testHosts: ['staging.example.com'], accounts: [{ role: 'admin', from: 'db/seed.sql' }] } }).filter(e => e.startsWith('app')), []);
+  const bad = validate({ ...base, app: { repo: 'x', url: 'nope', testHosts: ['portal.example.com'], accounts: [{ role: 'admin', from: '.secrets/a.json', password: 'p' }] } }).filter(e => e.startsWith('app'));
+  assert.equal(bad.length, 5, bad.join('\n'));
+});
+
+const { startedOption } = require('../lib/github');
+test('github board: the "in progress" status is found by name', () => {
+  assert.equal(startedOption([{ name: 'Todo' }, { name: 'In Progress' }, { name: 'Done' }]).name, 'In Progress');
+  assert.equal(startedOption(['Backlog', 'Doing', 'Done']).name, 'Doing');
+  assert.equal(startedOption(['Backlog', 'Work in progress', 'Done']).name, 'Work in progress');
+  assert.equal(startedOption(['Todo', 'Done']), null);
+});

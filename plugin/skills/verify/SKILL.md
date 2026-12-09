@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Flux stage 7, Verify. Runs each touched repo's own build, lint and test commands from flux.json, fixes failures caused by the change (at most three rounds), and stops with a plain explanation when it cannot. Runs automatically after Implement; use alone when the user says "/flux:verify" or "check the change".
+description: Flux stage 7, Verify. Runs each touched repo's own build, lint and test commands from flux.json, fixes failures caused by the change (at most three rounds), then tries the change in the running app in Flux's browser when the project has one, and stops with a plain explanation when it cannot. Runs automatically after Implement; use alone when the user says "/flux:verify" or "check the change".
 argument-hint: "[task folder name, default: the task being implemented]"
 ---
 
@@ -18,8 +18,8 @@ argument-hint: "[task folder name, default: the task being implemented]"
 ## Rules
 - Run only the verbs from `flux.json`; never invent commands. A verb that is `null` is skipped and
   reported as "not configured".
-- Do not run the `run` verb: it usually starts a server that never exits. The plan's by-hand
-  checks are for the reviewer; list them in the result.
+- Do not run the `run` verb: it usually starts a server that never exits. The developer starts
+  the app; Flux only uses it when it is already running (step 4).
 - **Fix only what the change broke.** A failure in code the change did not touch, that also fails
   without the change, is pre-existing: record it, do not fix it, and ask the user whether to go on.
 - **A missing tool is not a code failure.** If a verb fails because its tool is not installed or
@@ -41,8 +41,23 @@ argument-hint: "[task folder name, default: the task being implemented]"
    (`node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "<task>" "Checks are failing and need you"`),
    then ask the user with the question prompt (`AskUserQuestion`): "Let me try another approach", "I'll fix
    it myself", or "Stop here". In a run with no one to ask, stop and record it.
-4. Append a Verify entry to `log.md` (format in `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`): every
+4. **Try it in the app** when `app.url` is set and the plan has by-hand checks a user would see.
+   Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/app-check.js" "<project folder>"`.
+   - Not `allowed`: skip, and say why in the log.
+   - Not `reachable`: in `hands-on` and `hybrid` ask with the question prompt "Your app isn't
+     running at <url>. Start it to let me try the change?" with "It's running now, try it
+     (Recommended)", "Skip trying it". In `auto`, skip and note it.
+   - Otherwise open the page in Flux's browser (`mcp__plugin_flux_playwright__*`). If it asks to
+     sign in, sign in with the test account whose role the check needs, following
+     `${CLAUDE_PLUGIN_ROOT}/docs/test-accounts.md` (no accounts configured: ask the developer to
+     sign in in Flux's browser and wait as the portal skill does). Then follow the plan's by-hand
+     steps and compare what you see with what they expect. Save a screenshot of each result in
+     `.flux/tasks/<task>/screens/`.
+   - A step that does not behave as the plan says is a failure of the change: fix it within
+     scope and try again; it shares the three rounds of step 3.
+5. Append a Verify entry to `log.md` (format in `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`): every
    command run with passed or failed and a short reason, each fix made, pre-existing failures,
+   the app checks tried (each with passed or failed and its screenshot, never an account value),
    and the by-hand checks from the plan that the reviewer should still do.
-5. Report the result in at most two lines (passed, or what still fails); Implement includes it
+6. Report the result in at most two lines (passed, or what still fails); Implement includes it
    in its summary. When run alone, also say that Ship is the next stage.
