@@ -31,8 +31,11 @@ argument-hint: "[task folder name, default: the most recently studied task]"
   work in a few words. The user can always type their own answer instead.
 - Each question must stand on its own: the user sees only the prompt, not the study. Name the
   thing being decided in the question itself and, in a few words, why it matters for this task.
-- Follow `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`: plain words, and an "Explain this to me" choice when a term or its
-  effect may be unclear (explain with an example from this ticket, then ask again).
+- Follow `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`: plain words, and **every** question ends with
+  the choice "I don't get this question, explain it" (explain what is being decided and what each
+  choice means, with an example from this ticket, then ask again). With "I don't know, ask the
+  writer" also present, a big question has room for two real choices; put any other option in
+  the question text.
 - **When the developer does not know the answer.** The developer may not know what the ticket's
   writer meant. Every **big** question (`${CLAUDE_PLUGIN_ROOT}/docs/modes.md`) that goes to the
   user carries the choice "I don't know, ask the writer" (it counts toward the four). On a

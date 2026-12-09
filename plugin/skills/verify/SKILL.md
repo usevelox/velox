@@ -16,6 +16,8 @@ argument-hint: "[task folder name, default: the task being implemented]"
   project's checks (something to start first, a known slow or flaky step).
 
 ## Rules
+- Every question to the user follows `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`: it says why it is
+  asked, and its last choice is "I don't get this question, explain it".
 - Run only the verbs from `flux.json`; never invent commands. A verb that is `null` is skipped and
   reported as "not configured".
 - Start the app only through `scripts/services.js` and the services in `flux.json`

@@ -101,7 +101,8 @@ Fill everything below yourself; it goes on the summary screen, not into question
 ## 4. Ask only the gaps
 Ask, in as few prompts as possible (related questions together, up to four per prompt), only the
 items below that step 2 and 3 could not settle. Each question says why it is asked; each choice
-says in plain words what happens; add "Explain this to me" wherever a term may be unclear.
+says in plain words what happens; every question ends with "I don't get this question, explain
+it" (`${CLAUDE_PLUGIN_ROOT}/docs/questions.md`).
 
 - **Where tickets come from**: always asked, because only the developer knows. Recommend what the
   hints point to: GitHub issues if they have issues assigned there; a web portal if a recipe
@@ -130,8 +131,9 @@ says in plain words what happens; add "Explain this to me" wherever a term may b
   files (such as a `.secrets` folder) are never used to sign in, and Flux never signs in to a
   live site.
 
-If the developer picks "Explain this to me" or answers with a question, explain in two or three
-sentences with an example from this project, then ask the same question again.
+If the developer picks "I don't get this question, explain it" or answers with a question,
+explain what is being decided and what each choice means, with an example from this project,
+then ask the same question again.
 
 ## 5. Summary (one screen)
 Show a short plain list, grouped as: project and repos (with each repo's account), how work is

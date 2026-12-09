@@ -16,6 +16,8 @@ argument-hint: "[task folder name, default: the most recently approved plan]"
   (`${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md`) instead. Read `decisions.md` and `study.md` too.
 
 ## Rules
+- Every question to the user follows `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`: it says why it is
+  asked, and its last choice is "I don't get this question, explain it".
 - **The plan is the scope.** Change only what `plan.md` lists. Small necessary extras (an import,
   a type the new code needs) are fine and go in the log. Anything bigger, or a plan that turns out
   wrong, stops the work: ask with the question prompt (`AskUserQuestion`) whether to update the
