@@ -7,6 +7,7 @@ there, so someone who never saw the chat can follow the whole task.
 | File | Written by | Holds |
 |---|---|---|
 | `ticket.md` | Study | The ticket exactly as given, with its id, title and where it came from |
+| `code-map.md` | Study (reader helper) | Where the ticket lives in the code, the data it touches, the tests, rules found in the code |
 | `study.md` | Study | The ticket in plain words (kind of work, the writer's likely intent, today vs after, where, done when), the code it touches, candidate questions |
 | `decisions.md` | Clarify | The user's answers, what the code settled, what Flux assumed, what waits for the ticket's writer, what is still open |
 | `writer-questions.md` | Clarify | The message to the ticket's writer, in the developer's voice, when the developer could not answer a big question (only then) |
@@ -19,7 +20,9 @@ Outside the task folder, Report writes `<featuresDir>/<task>.md` and `<featuresD
 (the feature reports, default `features/` in the project folder) and keeps
 `<project folder>/.flux/notes.md`, the lessons every later task reads.
 `<project folder>/.flux/run/` holds what Verify started (`state.json`) and each service's output
-(`<name>.log`), so Flux stops only what it started.
+(`<name>.log`), so Flux stops only what it started, and the full output of each check
+(`check-<repo>-<verb>.log`). `<project folder>/.flux/tuning.json` remembers how hard each helper
+needed to think in this project (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`).
 
 ## `ticket.md`
 ```markdown

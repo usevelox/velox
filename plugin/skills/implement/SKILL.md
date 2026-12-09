@@ -47,14 +47,25 @@ argument-hint: "[task folder name, default: the most recently approved plan]"
      remote, `git switch -c <branch> <base>`. If the base cannot be fetched, say so and ask.
    - Study marked the ticket as started already (`task.json` "started"). Only if it did not (for
      example a task begun before this rule), do it now as Study describes.
-2. **Write the code** following "Order of work" in `plan.md`, including the automated tests the
-   test plan names.
+2. **Write the code with the builder helper** (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`): call
+   `flux:builder` with the job "implement the plan", the task folder, and each repo's name, path
+   and branch, at the effort `tuning.js get` gives (with `--large` for a large plan). It follows
+   "Order of work" in `plan.md`, including the automated tests, and answers with the files it
+   changed. The rules above bind it too; its own instructions repeat them.
+   - If it answers `DECISION NEEDED:`, ask the developer with the question prompt (update the
+     plan / carry on as planned / stop, or the choices it gives), record the answer in
+     `decisions.md`, and call it again with the answer. In `auto`, the pause rules of
+     `${CLAUDE_PLUGIN_ROOT}/docs/modes.md` apply.
+   - Check its work cheaply: `git -C <repo> status --short` per repo, and confirm the files match
+     the plan. Do not read the whole diff here; Ship shows it.
 3. **Verify**: read and follow `${CLAUDE_PLUGIN_ROOT}/skills/verify/SKILL.md` for this task.
    Verify runs the checks, fixes failures within scope, and writes its own log entry.
-4. **Log**: append an Implement entry to `log.md`: branch per repo, files changed and added, any
+4. **Remember**: record the builder's run (`tuning.js record`, start and final effort, the final
+   one including Verify's fix rounds).
+5. **Log**: append an Implement entry to `log.md`: branch per repo, files changed and added, any
    small extras, notes on unrelated problems seen, and any point where the plan was changed.
-5. In chat, post at most four short lines: branch per repo, files changed, Verify's result.
-6. If Verify passed, continue with the Ship stage: read and follow
+6. In chat, post at most four short lines: branch per repo, files changed, Verify's result.
+7. If Verify passed, continue with the Ship stage: read and follow
    `${CLAUDE_PLUGIN_ROOT}/skills/ship/SKILL.md` for this task, unless the user asked to stop before
    shipping (its commit approval is the next gate). If Verify did not pass, stop: the changes
    stay uncommitted on the branch.

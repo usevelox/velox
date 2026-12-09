@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "flux",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "description": "Flux runs a developer task from ticket to pull request, with human gates, enforced git policy and no secrets in the plugin.",
   "author": {
     "name": "Mohamed Sameh"

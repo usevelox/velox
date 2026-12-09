@@ -36,7 +36,8 @@ argument-hint: "<#issue number, issue URL, ticket text, or path to a file>"
    Without one: the slug alone, 3–5 words from the title (e.g. `health-endpoint-build-version`), and
    the study says the task is untracked. Never invent an id from the title.
    Write `.flux/tasks/<task>/task.json` with the mode (passed on by Work, named by the user, or
-   asked now) as described in `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`.
+   asked now) and `startedAt` (the current time, ISO 8601), as described in
+   `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`.
    Save the ticket as `.flux/tasks/<task>/ticket.md`, unchanged, in the format given in
    `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md` (any secret value in it is replaced, never kept).
    **Then mark the ticket as started, before anything else is discussed**, so the reviewer and
@@ -56,9 +57,13 @@ argument-hint: "<#issue number, issue URL, ticket text, or path to a file>"
    "from": "<previous status, per board for GitHub>" }`, so it can be put back. Say it in one line
    ("Moved to In Progress so the team sees you've started"). A task that resumes is already
    started: skip this.
-3. For each repo in `flux.json`, find the code the task touches. Prefer a read-only exploration
-   subagent for wide searches; read the key files yourself. Note entry points, data models,
-   existing tests, and anything that already does part of the job.
+3. **Find the code with the reader helper** (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`): call
+   `flux:reader` with the task folder, every repo in `flux.json` (name and path) and the lessons
+   from `.flux/notes.md` that bear on the task. It writes `.flux/tasks/<task>/code-map.md` and
+   answers in a few lines. Read `code-map.md`; open a code file yourself only to check one point
+   the explanation depends on. Do not search the repos in this conversation: that is what keeps
+   it small. If the map misses something the study needs, call the reader again one effort level
+   higher, naming what is missing. Record the run with `tuning.js record` when the study is written.
 4. Write `.flux/tasks/<task>/study.md` under the project folder, with these sections:
    - **In plain words**: the explanation of the ticket for a developer who may not know the
      feature, the writer or the reason behind it. No class names, no jargon; short lines:
@@ -73,7 +78,7 @@ argument-hint: "<#issue number, issue URL, ticket text, or path to a file>"
      - *Where*: the screens or places a user meets it, then the parts of the code, in words.
      - *Done when*: how anyone can tell it is finished.
    - **What will change** (per repo, per layer)
-   - **Relevant code** (file paths, one line each on why)
+   - **Relevant code** (file paths, one line each on why; from `code-map.md`)
    - **Rules and edge cases found** in the ticket or code
    - **Candidate questions for Clarify** (numbered; each with the choices you see and your
      recommendation first)

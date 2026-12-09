@@ -36,11 +36,18 @@ argument-hint: "[task folder name, default: the task being implemented]"
   discarding work, no secrets).
 
 ## Steps
-1. For each repo, in the plan's order, run `build`, then `lint`, then `test`, from the repo's
-   folder. Stop a repo's run at its first failing verb.
+1. **Run the checks with the runner helper** (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`): call
+   `flux:runner` with the project folder and, for each repo in the plan's order, its folder and
+   its `build`, `lint` and `test` commands from `flux.json` ("not configured" for a `null` one).
+   It runs them, keeps the full output in `.flux/run/check-<repo>-<verb>.log`, and answers with
+   each result and only the failing lines. Do not run the verbs in this conversation.
 2. If everything passes, go to step 4.
-3. On a failure: read the error, find the cause, fix it within scope, and run that repo's verbs
-   again from the start. That is one round. **After three rounds that still fail**, stop fixing:
+3. On a failure: if the runner says `missing tool`, follow the rule above. Otherwise decide from
+   the failing lines (and the plan) whether the change caused it; open the log only if those
+   lines are not enough. Then call `flux:builder` with the job "fix these failures", the
+   runner's failing lines and the log paths, and run the runner again for that repo. That is one
+   round. Round one uses the builder's start effort; each later round goes one level higher
+   (`tuning.js raise`). Record the builder's final effort for Implement's memory step. **After three rounds that still fail**, stop fixing:
    explain in plain words what still fails, the likely cause, and what you tried, notify
    (`node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "<task>" "Checks are failing and need you"`),
    then ask the user with the question prompt (`AskUserQuestion`): "Let me try another approach", "I'll fix
@@ -56,21 +63,25 @@ argument-hint: "[task folder name, default: the task being implemented]"
      ask "It's ready, try again" / "Skip trying it" (in `auto`: skip and note it). A failure the
      change caused counts as a check failure: fix it within scope; it shares step 3's three rounds.
    - Check the address is allowed: `node "${CLAUDE_PLUGIN_ROOT}/scripts/app-check.js" "<project folder>" <page address>`.
-     Open the page the plan names (or `app.url`) in Flux's browser (`mcp__plugin_flux_playwright__*`).
-     If it asks to sign in, use a test account as `${CLAUDE_PLUGIN_ROOT}/docs/test-accounts.md`
-     says; with none configured, ask the developer to sign in in Flux's browser and wait as the
-     portal skill does. Then follow the plan's by-hand steps, compare with what they expect, and
-     save a screenshot of each result in `.flux/tasks/<task>/screens/`. For an API-only change,
-     call the changed endpoints on the local address instead and record the answers.
-   - A step that does not behave as the plan says is a failure of the change: fix it within
-     scope and try again; it shares step 3's three rounds.
+     Then call `flux:browser` with the job "app check": Flux's folder, the page address, the
+     plan's by-hand steps with what each should show, the test account to use if one fits
+     (`${CLAUDE_PLUGIN_ROOT}/docs/test-accounts.md`: its role and where it comes from, never a
+     value you read), and `.flux/tasks/<task>/screens/` for screenshots. It answers per step,
+     passed or failed. If the app asks for a sign-in no test account covers, ask the developer
+     to sign in in Flux's browser, then call the helper again. If it says a page did not match
+     the steps, try once more one effort level higher before counting it as a failure. For an
+     API-only change, call the changed endpoints on the local address yourself (a few short
+     requests) and record the answers.
+   - A step that does not behave as the plan says is a failure of the change: have
+     `flux:builder` fix it within scope (with the helper's answer and screenshot), then check
+     again; it shares step 3's three rounds and their rising effort.
    - **Keep or clean up.** In `hands-on` and `hybrid`, ask with the question prompt: "The app is
      running at <addresses>. Keep it running so you can check the change yourself, or clean up?"
      with "Keep it running (Recommended)" and "Clean up". Keep: say how to stop it later ("say
      'stop the servers'", which runs `services.js stop`). Clean up, and always in `auto`: run
      `node "${CLAUDE_PLUGIN_ROOT}/scripts/services.js" stop "<project folder>"`, which stops only
      what Flux started. Whenever the developer later says "stop the servers", run the same.
-5. Append a Verify entry to `log.md` (format in `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`): every
+5. Record the runner's and the browser helper's runs (`tuning.js record`). Append a Verify entry to `log.md` (format in `${CLAUDE_PLUGIN_ROOT}/docs/task-files.md`): every
    command run with passed or failed and a short reason, each fix made, pre-existing failures,
    the services started and whether they were kept or stopped, the app checks tried (each with
    passed or failed and its screenshot, never an account value),

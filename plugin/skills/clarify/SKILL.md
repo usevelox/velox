@@ -19,8 +19,10 @@ argument-hint: "[task folder name, default: the most recently studied task]"
 - **Ask only what needs the user's judgment**: product behaviour, scope, priorities, wording or
   naming users will see, trade-offs between valid approaches, anything the ticket leaves open.
 - **Settle the rest yourself from the code**: which library, which existing pattern, where a
-  thing already lives, what a function currently does. Read the code to answer; cite the file.
-  If the code does not settle it, it is a judgment question after all.
+  thing already lives, what a function currently does. Answer from `code-map.md`; for what it
+  lacks, ask `flux:reader` all such questions in one call (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`)
+  rather than searching the repos here. Cite the file. If the code does not settle it, it is a
+  judgment question after all.
 - **Never ask about Flux's own mechanics**: branch names, commit format, ticket ids of untracked
   tasks and the git policy are already set by `flux.json` and the Plan stage. Drop such questions.
 - No fabrication: never answer a judgment question on the user's behalf, and never present a

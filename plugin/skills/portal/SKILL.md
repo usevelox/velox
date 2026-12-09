@@ -59,6 +59,17 @@ argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <s
    lines with the file tools if they are missing.
 5. Set `tickets.source` to `browser` in `flux.json` if it is not already.
 
+## Who drives the browser
+*teach* runs in this conversation, because it talks with the developer. **list**, **read**,
+**status** and **comment** run in the browser helper (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`),
+so whole portal pages never enter this conversation: call `flux:browser` with Flux's folder, the
+recipe's path, the step and what it needs (the ticket's address, the file to write or post, the
+status to set). The hard rules above bind it; its own instructions repeat them. It waits for a
+sign-in itself; if it answers `SIGN-IN NEEDED`, ask the developer whether to keep waiting (call
+it again) or stop. If it says the portal no longer matches the recipe, try once more one effort
+level higher, then tell the developer what changed and offer to update the recipe with *teach*.
+Record its run (`tuning.js record`) when the stage ends.
+
 ## list — the user's open tickets
 Open *My tickets* as the recipe says. Return the tickets in a *not started* or *started* status:
 id, title, status, priority, due date, address. Order: not started before started, then priority,

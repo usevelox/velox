@@ -3,9 +3,9 @@
 Every task runs in one of three modes, chosen when the task starts and kept in
 `.flux/tasks/<task>/task.json`:
 ```json
-{ "mode": "hybrid", "chosen": "2026-12-06", "branches": { "<repo name>": "<branch>" } }
+{ "mode": "hybrid", "chosen": "2026-12-06", "startedAt": "2026-12-06T09:30:00Z", "branches": { "<repo name>": "<branch>" } }
 ```
-Study creates it; Plan fills in `branches`. The git guard reads it: in `auto` and `hybrid` it does
+Study creates it (`startedAt` lets Report estimate what the task cost); Plan fills in `branches`. The git guard reads it: in `auto` and `hybrid` it does
 not ask before a commit on the task's own branch. Every other git rule (protected branches,
 secret paths, no force, no AI attribution where forbidden) holds in every mode.
 

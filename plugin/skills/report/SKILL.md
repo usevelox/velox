@@ -28,6 +28,12 @@ argument-hint: "[task folder name, default: the most recently shipped task]"
   touch code, commits or pull requests.
 
 ## Steps
+Steps 1 to 3 run in the writer helper (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`): call
+`flux:writer` with the task folder, the features folder, whether diagrams are on, the notes
+file, and this file's path (`${CLAUDE_PLUGIN_ROOT}/skills/report/SKILL.md`). It answers with the
+report path, the index change, the lessons and the status comment text. Do not re-read the
+report here; steps 4 onward use its answer.
+
 1. **Report**: write `<featuresDir>/<task>.md`:
    ```markdown
    # <feature title in plain words>
@@ -71,10 +77,12 @@ argument-hint: "[task folder name, default: the most recently shipped task]"
    (`${CLAUDE_PLUGIN_ROOT}/docs/visibility.md`). When `tickets.source` is `browser` and
    `tickets.writeBack` is `status`, post the same comment, with the PR link and how to test,
    through the *comment* step of `${CLAUDE_PLUGIN_ROOT}/skills/portal/SKILL.md`. Otherwise post nothing.
-5. Append a Report entry to the task's `log.md`: report path, index updated, lessons added (count
-   and one-line each). End it with `- Task complete.` when the task was shipped.
-6. In chat, at most three lines: the report path, the lessons added (or none), and that the
-   task is complete (or what is still pending).
+5. **Cost and memory**: record the writer's run (`tuning.js record`). Run
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/cost.js" "<project folder>" <task>` and keep its `line`.
+   Append a Report entry to the task's `log.md`: report path, index updated, lessons added (count
+   and one-line each), and the cost line. End it with `- Task complete.` when the task was shipped.
+6. In chat, at most four lines: the report path, the lessons added (or none), the cost line,
+   and that the task is complete (or what is still pending).
 7. In `auto` and `hybrid` tasks, then add the closing summary from
    `${CLAUDE_PLUGIN_ROOT}/docs/modes.md`: "Questions I answered for you", one short line each
    (question → answer), how the plan was approved, and any pause; in `auto`, first one line on

@@ -22,8 +22,10 @@ argument-hint: "[task folder name, default: the most recently clarified task]"
 ## Rules
 - **Ticket scope only.** Every change in the plan traces to the ticket or to a decision. Unrelated
   bugs or clean-ups you notice go under "Out of scope", never into the change list.
-- Re-read the code the plan touches; the study may be out of date or the decisions may have moved
-  the scope. Name real files, not guesses. A new file is marked as new.
+- Check the code the plan touches is still as the study says; the decisions may have moved the
+  scope. Work from `code-map.md`; when the plan needs files or details the map lacks, ask
+  `flux:reader` in one call (`${CLAUDE_PLUGIN_ROOT}/docs/helpers.md`) rather than searching the
+  repos here. Name real files, not guesses. A new file is marked as new.
 - Use the repo's own verbs from `flux.json` for the test plan; do not invent commands. If a verb
   is `null`, say so and say how the change will be checked instead.
 - **Start from the base branch.** Work branches start from `git.base`. If the ticket depends on

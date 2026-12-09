@@ -286,3 +286,56 @@ test('services: start order follows needs, only what is wanted', () => {
   const bad = validateServices([{ name: 'x', start: 'run', ready: 'https://staging.example.com' }, { name: 'x', ready: 'nope' }], []);
   assert.equal(bad.length, 4, bad.join('\n'));
 });
+
+// --- helpers: effort memory and cost estimate ---
+const tuning = require('../lib/tuning');
+const cost = require('../lib/cost');
+
+test('tuning: defaults and raise', () => {
+  assert.equal(tuning.startFor({}, 'builder'), 'medium');
+  assert.equal(tuning.startFor({}, 'runner'), 'low');
+  assert.equal(tuning.raise('medium'), 'high');
+  assert.equal(tuning.raise('max'), 'max');
+  assert.throws(() => tuning.startFor({}, 'nobody'));
+  assert.throws(() => tuning.raise('huge'));
+});
+
+test('tuning: two raises in three runs move the start up, five calm runs move it back', () => {
+  let s = {};
+  const run = (final, start) => { const r = tuning.record(s, 'builder', { task: 't', start: start || tuning.startFor(s, 'builder'), final }); s = r.state; return r; };
+  run('high'); run('medium');
+  const up = run('xhigh');
+  assert.equal(up.changed, true);
+  assert.equal(up.start, 'high');
+  assert.match(up.reason, /2 of the last 3/);
+  for (let i = 0; i < 4; i++) assert.equal(run('high').changed, false);
+  const down = run('high');
+  assert.equal(down.start, 'medium');
+  assert.equal(down.changed, true);
+  // never below the helper's default
+  for (let i = 0; i < 5; i++) assert.equal(run('medium').start, 'medium');
+});
+
+test('tuning: a learned start stops at xhigh', () => {
+  let s = { helpers: { builder: { start: 'xhigh', runs: [] } } };
+  for (let i = 0; i < 3; i++) s = tuning.record(s, 'builder', { task: 't', start: 'xhigh', final: 'max' }).state;
+  assert.equal(tuning.startFor(s, 'builder'), 'xhigh');
+});
+
+test('cost: project key, dedupe, window and shares', () => {
+  assert.equal(cost.projectKey('/Users/me/my-app.v2'), '-Users-me-my-app-v2');
+  const line = (id, at, u) => JSON.stringify({ type: 'assistant', timestamp: at, message: { id, usage: u } });
+  const u = { input_tokens: 10, cache_creation_input_tokens: 100, cache_read_input_tokens: 10000, output_tokens: 200 };
+  const rows = [
+    { who: 'main conversation', line: line('a', '2026-12-09T10:00:00Z', u) },
+    { who: 'main conversation', line: line('a', '2026-12-09T10:00:00Z', u) }, // same reply, logged twice
+    { who: 'builder', line: line('b', '2026-12-09T11:00:00Z', u) },
+    { who: 'builder', line: line('c', '2026-12-08T11:00:00Z', u) }, // before the task
+    { who: 'builder', line: 'not json' },
+  ];
+  const s = cost.summarize(rows, Date.parse('2026-12-09T00:00:00Z'));
+  assert.equal(s.total.cacheRead, 20000);
+  assert.deepEqual(s.parts.map(p => [p.who, p.share]), [['main conversation', 50], ['builder', 50]]);
+  assert.match(cost.sentence(s), /20k re-read from cache.*main conversation 50%, builder 50%/);
+  assert.match(cost.sentence(cost.summarize([], 0)), /No token usage/);
+});
