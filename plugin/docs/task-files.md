@@ -18,6 +18,8 @@ there, so someone who never saw the chat can follow the whole task.
 Outside the task folder, Report writes `<featuresDir>/<task>.md` and `<featuresDir>/INDEX.md`
 (the feature reports, default `features/` in the project folder) and keeps
 `<project folder>/.flux/notes.md`, the lessons every later task reads.
+`<project folder>/.flux/run/` holds what Verify started (`state.json`) and each service's output
+(`<name>.log`), so Flux stops only what it started.
 
 ## `ticket.md`
 ```markdown

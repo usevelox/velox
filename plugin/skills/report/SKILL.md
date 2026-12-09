@@ -80,7 +80,10 @@ argument-hint: "[task folder name, default: the most recently shipped task]"
    (question → answer), how the plan was approved, and any pause; in `auto`, first one line on
    what the ticket was (from `study.md` "In plain words"). Put the same list in the Report entry
    of `log.md`.
-8. In every mode, if `decisions.md` lists assumptions to confirm, end with them under "To confirm
+8. If services Flux started are still running (`node "${CLAUDE_PLUGIN_ROOT}/scripts/services.js" status "<project folder>"`
+   shows `startedByFlux`), say so in one line with their addresses and that "stop the servers"
+   stops them.
+9. In every mode, if `decisions.md` lists assumptions to confirm, end with them under "To confirm
    with the ticket's writer", one line each (they are also in the PR's "Points to confirm").
 
 ## Diagrams

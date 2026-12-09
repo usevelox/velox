@@ -269,3 +269,20 @@ test('commit: AI attribution in a message file or here-document is refused too',
   assert.equal(d('git commit -F msg.txt', c), 'deny');
   assert.equal(d("git commit -F - <<'EOF'\nfeat: x\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>\nEOF", ctx(PR)), 'deny');
 });
+
+const { startOrder, servicesForRepos, parseReady, validateServices } = require('../lib/services');
+test('services: start order follows needs, only what is wanted', () => {
+  const sv = [
+    { name: 'web', repo: 'ui', start: 'pnpm dev', ready: 'http://localhost:3000', needs: ['api'] },
+    { name: 'api', repo: 'be', start: 'dotnet run', ready: 'http://localhost:5000', needs: ['db'] },
+    { name: 'db', repo: 'be', start: 'docker compose up -d', stop: 'docker compose stop', ready: 'tcp://localhost:5432' },
+  ];
+  assert.deepEqual(startOrder(sv, ['web']).map(s => s.name), ['db', 'api', 'web']);
+  assert.deepEqual(startOrder(sv, servicesForRepos(sv, ['be'])).map(s => s.name), ['db', 'api']);
+  assert.throws(() => startOrder([{ name: 'a', needs: ['b'] }, { name: 'b', needs: ['a'] }], ['a']), /circle/);
+  assert.deepEqual(validateServices(sv, ['ui', 'be']), []);
+  assert.equal(parseReady('tcp://localhost:5432').kind, 'tcp');
+  assert.equal(parseReady('https://localhost:7002').port, 7002);
+  const bad = validateServices([{ name: 'x', start: 'run', ready: 'https://staging.example.com' }, { name: 'x', ready: 'nope' }], []);
+  assert.equal(bad.length, 4, bad.join('\n'));
+});

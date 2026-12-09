@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { hostOf, hasTestLabel, isTestAccountSource } = require('./apptest');
+const { validateServices } = require('./services');
 
 const FILE = 'flux.json';
 
@@ -42,7 +43,8 @@ const DEFAULTS = {
   notify: { machine: true },          // a notification on the developer's machine at each gate
   // The developer's own app, for trying a change in the browser (Verify). Test accounts are stored
   // by where they live (a seed, fixture or example file), never by value; used only on a test host.
-  app: { repo: null, url: null, testHosts: [], accounts: [] },
+  // services: what Verify may start on this machine, e.g. { name, repo, start, ready, needs, stop, wait }.
+  app: { repo: null, url: null, testHosts: [], accounts: [], services: [] },
 };
 
 const MODES = ['hands-on', 'hybrid', 'auto'];
@@ -112,6 +114,7 @@ function validate(c) {
       errs.push(`secrets.refs.${name} must say where the value lives: {env}, {file} or {keychain}; never the value`);
   }
   const app = c.app || {};
+  errs.push(...validateServices(app.services || [], c.repos.map(r => r.name)));
   if (app.url != null && !hostOf(app.url)) errs.push('app.url must be an address such as http://localhost:3000');
   if (app.repo != null && !c.repos.some(r => r.name === app.repo)) errs.push(`app.repo "${app.repo}" is not one of the repos`);
   if (!Array.isArray(app.testHosts)) errs.push('app.testHosts must be a list of test server addresses');

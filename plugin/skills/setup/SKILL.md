@@ -31,6 +31,9 @@ an unusual one more. Every question follows `${CLAUDE_PLUGIN_ROOT}/docs/question
 Resolve the project folder: the argument, else the current working directory. If a `flux.json`
 already exists there, show the summary of step 5 built from it and ask: "Keep it (Recommended)" /
 "Change something" / "Start over". A partial or invalid file counts as "Start over" recommended.
+If it was written by an older Flux and lacks settings this version learns (for example how to
+start the app, `app.services`), learn just those (step 2), show them, and ask "Add these
+(Recommended)" / "Not now" before the summary.
 
 ## 2. Learn (no questions)
 Run, and read the JSON of each:
@@ -44,8 +47,20 @@ Run, and read the JSON of each:
 - Ticket hints: whether `.flux/portal.md` exists (a portal recipe from earlier), and, for a GitHub
   repo whose account can push, whether the developer has open issues assigned to them
   (`gh issue list --assignee @me --state open --limit 5`, run as that account per accounts.md).
-- If a verb is missing, look once at the repo's own files (package scripts, Makefile, README,
-  CI workflow) for the command the team uses.
+- **The repo's own guide wins over guesses.** Read each repo's `CLAUDE.md`, `AGENTS.md`,
+  `README` and `CONTRIBUTING` for the commands the team documents (build, format or lint, test
+  scripts, how to run locally). When the guide names a test script (for example
+  `scripts/run-tests.sh`) or a different build target, use it instead of the detected verb.
+  If a verb is still missing, look at package scripts, Makefile and CI workflows.
+- **How to start the app on this machine** (`app.services`), from the same guides, compose files,
+  launch settings and package scripts: each piece that must run (a database in a container, the
+  API, the web apps), its start command, the local address that answers once it is up (`ready`:
+  `http://localhost:<port>` or `tcp://localhost:<port>` for a database), and what it needs
+  (`needs`: the web app needs the API, the API needs the database). A start command that returns at
+  once (such as `docker compose ... up -d`) also gets the matching `stop` command. Note any one-time
+  preparation the guide mentions (for example a docker network) in the summary, and local files
+  the app needs that are not in git (a local settings file): say whether they exist, never open
+  them.
 - The app, if the project has one people use in a browser: which repo serves the pages, and its
   local address (the port in the dev script, launch settings, a README line, an example env
   file). Whether it has a sign-in page (a login route or screen in the code).
@@ -81,6 +96,7 @@ Fill everything below yourself; it goes on the summary screen, not into question
 | flux.json | personal: kept out of git |
 | Write-back for GitHub issues | `link` ("Closes #n" in the pull request, nothing else) |
 | App address | the local address found; none if the project has no browser app |
+| Services Flux may start | the start commands, addresses and order learned above |
 
 ## 4. Ask only the gaps
 Ask, in as few prompts as possible (related questions together, up to four per prompt), only the
@@ -122,7 +138,8 @@ Show a short plain list, grouped as: project and repos (with each repo's account
 saved (base branch, branch name example built from the pattern, commit message example built
 from the format, approvals, pull requests), tickets (source and what Flux may change), safety
 (secret paths, protected branches), trying changes in the browser (the app's address and which
-test accounts, by role), and the defaults (mode, notifications, checks). Mark learned
+test accounts, by role; which services Flux starts, in what order, and that it stops only what it
+started), and the defaults (mode, notifications, checks). Mark learned
 values with "learned from your history". Then ask: "Looks good (Recommended)" /
 "Change something" / "Explain something". For "Change something", ask what to change (they type
 it), apply it, and show the summary again.
@@ -144,7 +161,11 @@ it), apply it, and show the summary again.
      "modes": { "default": "ask", "autoPrDraft": false },
      "notify": { "machine": true },
      "app": { "repo": "<repo serving the pages>", "url": "http://localhost:3000", "testHosts": [],
-              "accounts": [ { "role": "admin", "from": "db/seed.sql", "note": "the admin user in the seed" } ] }
+              "accounts": [ { "role": "admin", "from": "db/seed.sql", "note": "the admin user in the seed" } ],
+              "services": [
+                { "name": "db", "repo": "api", "start": "docker compose -f compose.db.yml up -d", "stop": "docker compose -f compose.db.yml stop", "ready": "tcp://localhost:5432" },
+                { "name": "api", "repo": "api", "start": "dotnet run --project src/Api", "ready": "http://localhost:5000", "needs": ["db"], "wait": 240 },
+                { "name": "web", "repo": "web", "start": "pnpm dev", "ready": "http://localhost:3000", "needs": ["api"] } ] }
    }
    ```
    Ticket source values: `github`, `browser` (web portal), `manual`. Write-back values: `none`,
