@@ -25,9 +25,14 @@ argument-hint: "[task folder name] [ship anyway]"
   account bound in `flux.json` (`repos[].account`) for every push and `gh` command of that repo,
   for that command only. If the repo has none yet, bind it now as that document says, so later
   ships never ask. Never switch the active account, never print a token.
-- **Stage by name.** `git add -- <file> ...` with the files this task changed (from the plan and
-  the Implement log). Never `git add -A`, `.` or `-u`. A changed file the task did not make is
-  left out and mentioned to the user.
+- **Stage by name.** `git -C <repo> add -- <file> ...` with the files this task changed (from the
+  plan and the Implement log), written out in the command. Never `git add -A`, `.` or `-u`, and
+  never a computed list (no pipes, `xargs`, `awk` or temp files). A changed file the task did not
+  make is left out and mentioned to the user.
+- **Keep the commit command short and alone**, because the developer reads it in the approval
+  prompt: write the message to `.flux/tasks/<task>/commit-<repo>.txt`, then run only
+  `git -C <repo> commit -F <that file>`, with the description "Commit <n> files to <branch>".
+  Staging is its own, earlier command.
 - **AI attribution follows `git.commit.aiAttribution`**: when it is `false`, no co-author or
   "generated with" line in commits, PR titles or PR descriptions.
 - The git guard asks the user before each commit when `needsApproval` is on, except in `auto`
@@ -50,7 +55,8 @@ argument-hint: "[task folder name] [ship anyway]"
      ticket id, drop the `{id}` part with the brackets or separator around it. Add a body of
      2–4 lines saying what changed and why.
    - Show in chat, at most three lines: the repo, the files, the commit subject. Then stage the
-     files and run `git commit` (the approval prompt appears here).
+     files (one command), write the message file, and run the commit (a second command). The
+     approval prompt appears on the commit and says in plain words what is committed where.
 2. **Stop by mode.** `local-only`: stop after the commit. `patch`: write
    `git format-patch <base>..HEAD` into `.flux/tasks/<task>/patches/<repo>/`, then stop; never
    push. `branch-only` and `pr`: go on.

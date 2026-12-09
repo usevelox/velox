@@ -180,6 +180,8 @@ Options are independent: any combination can be on, and each can be switched off
 
 - 2026-12-07 (started first): The owner wants the reviewer and team to see a ticket in progress before Flux and the developer even start discussing it. Study now marks the ticket as started first thing, right after saving it: the portal's *Started* status; on GitHub, the issue's status on any project board that holds it (the owner chose boards only, never labels; this needs the developer's one-time `project` permission for `gh`, which Flux explains once and never asks again). The previous status is kept in `task.json`; if the developer stops before any code, Flux asks once whether to move it back. Also: the bundled browser server is now pinned to an exact version, because `@latest` checked the network on every start and once timed out. Version 0.12.0 (with the test accounts above).
 
+- 2026-12-09 (commit approval wording): On the first real Ship the owner got Claude Code's approval prompt with a long staging-and-commit pipeline and the reason "Flux git policy: Flux: this project requires your approval before every commit", and could not tell what he was approving or why. Decision (owner): keep the same Allow/Deny prompt, the only approval Flux cannot skip, but make it readable. The guard's question now says what and where in plain words ("Commit 14 files in api on branch feat/… with the message \"…\"? You chose to approve every commit in this project."), and Ship stages files by name in one command and commits with a short `git commit -F <message file>` in another. Found in the same change: a commit message given through a file or a here-document skipped the AI-attribution check; the guard now reads it. Version 0.12.1.
+
 ## Trying the current slice
 
 ```bash

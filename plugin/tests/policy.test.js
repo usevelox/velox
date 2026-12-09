@@ -253,3 +253,19 @@ test('github board: the "in progress" status is found by name', () => {
   assert.equal(startedOption(['Backlog', 'Work in progress', 'Done']).name, 'Work in progress');
   assert.equal(startedOption(['Todo', 'Done']), null);
 });
+
+test('commit approval: a plain question with files, repo, branch and message', () => {
+  const c = { ...ctx(PR), stagedFiles: () => ['a.cs', 'b.cs', 'c.cs'], repoRoot: () => '/proj/backend' };
+  const r = evaluate('git -C backend commit -m "feat(campaigns): add email channel"', c);
+  assert.equal(r.decision, 'ask');
+  assert.equal(r.reasons[0], 'Commit 3 files in backend on branch feat/12-thing with the message "feat(campaigns): add email channel"? You chose to approve every commit in this project.');
+  const f = evaluate('git commit -F .flux/tasks/12/commit-backend.txt', { ...c, readFile: () => 'fix(x): one\n\nbody' });
+  assert.match(f.reasons[0], /^Commit 3 files .* "fix\(x\): one"\?/);
+  const h = evaluate("git add -- a.cs && git commit -F - <<'EOF'\nfeat(y): two\n\nbody\nEOF", c);
+  assert.match(h.reasons[0], /^Commit the files this command stages .* "feat\(y\): two"\?/);
+});
+test('commit: AI attribution in a message file or here-document is refused too', () => {
+  const c = { ...ctx(PR), readFile: () => 'feat: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>' };
+  assert.equal(d('git commit -F msg.txt', c), 'deny');
+  assert.equal(d("git commit -F - <<'EOF'\nfeat: x\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>\nEOF", ctx(PR)), 'deny');
+});

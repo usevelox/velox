@@ -27,6 +27,15 @@ process.stdin.on('end', () => {
       try { const b = execFileSync('git', ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); return b || null; }
       catch { return null; }
     },
+    readFile(f) { try { return fs.readFileSync(f, 'utf8').slice(0, 20000); } catch { return null; } },
+    repoRoot(dir) {
+      try { return execFileSync('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || null; }
+      catch { return null; }
+    },
+    stagedFiles(dir) {
+      try { return execFileSync('git', ['-C', dir, 'diff', '--cached', '--name-only', '-z'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().split('\0').filter(Boolean); }
+      catch { return []; }
+    },
     changedFiles(dir) {
       try {
         const top = execFileSync('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
@@ -37,7 +46,8 @@ process.stdin.on('end', () => {
   };
   const r = evaluate(command, ctx);
   if (r.decision === 'allow') return process.exit(0);
-  const reason = 'Flux git policy: ' + r.reasons.join(' | ');
+  // A commit approval is a plain question for the developer; a refusal names the rule it broke.
+  const reason = r.decision === 'ask' ? r.reasons.join(' ') : 'Flux git policy: ' + r.reasons.join(' | ');
   process.stdout.write(JSON.stringify({
     hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: r.decision, permissionDecisionReason: reason },
   }));

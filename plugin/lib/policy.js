@@ -12,6 +12,17 @@ function evaluate(command, ctx) {
   const results = [];
   if (!/\bgit\b/.test(command)) return { decision: 'allow', reasons: [] };
   let cwd = ctx.cwd;
+  // Which git subcommands this command runs (to word a commit question: does it also stage files?).
+  const subs = [];
+  for (const seg of splitSegments(command)) {
+    const t = tokenize(seg);
+    const gi = t.findIndex(x => x === 'git' || /[\\/]git$/.test(x));
+    if (gi < 0) continue;
+    let i = gi + 1;
+    while (i < t.length && t[i].startsWith('-')) i += ['-C', '-c', '--git-dir', '--work-tree'].includes(t[i]) ? 2 : 1;
+    if (t[i]) subs.push(t[i]);
+  }
+  ctx = { ...ctx, stagesInCommand: subs.includes('add') || subs.includes('stage') };
   for (const seg of splitSegments(command)) {
     // strip subshell / group punctuation so "(cd x && git push origin main)" is seen whole
     const t = tokenize(seg).map(x => x.replace(/^[({]+/, '').replace(/[)}]+$/, '')).filter(Boolean);
@@ -77,6 +88,14 @@ function evaluateGit(args, cwd, ctx, fullCommand) {
         else if (a.startsWith('--message=') || a.startsWith('--trailer=')) msgs.push(a.slice(a.indexOf('=') + 1));
         else if (a.startsWith('-m') && a.length > 2) msgs.push(a.slice(2));
       }
+      // A message from a file (-F <file>) or a here-document (-F - <<EOF) counts as the message too.
+      for (let j = 0; j < rest.length; j++) {
+        const a = rest[j];
+        const f = (a === '-F' || a === '--file') ? rest[j + 1] : a.startsWith('--file=') ? a.slice(7) : (a.startsWith('-F') && a.length > 2 ? a.slice(2) : null);
+        if (f == null) continue;
+        if (f === '-') { const h = heredoc(fullCommand || ''); if (h != null) msgs.push(h); }
+        else if (ctx.readFile) { const txt = ctx.readFile(path.resolve(dir, f)); if (txt != null) msgs.push(txt); }
+      }
       if (g.commit.aiAttribution === false && (msgs.some(m => AI_TRAILER.test(m)) || AI_TRAILER.test(fullCommand || '')))
         return deny('commit message carries an AI attribution line, which this project forbids (git.commit.aiAttribution=false).');
       const paths = positionals(rest, new Set(['-m', '--message', '--trailer', '--author', '--date', '-F', '--file', '-t', '--template', '-C', '-c', '--fixup', '--squash', '--reuse-message', '--reedit-message', '--cleanup']));
@@ -89,7 +108,7 @@ function evaluateGit(args, cwd, ctx, fullCommand) {
       // Auto and hybrid tasks commit without the prompt; every rule above still applies.
       const mode = ctx.taskMode ? ctx.taskMode(root, b) : null;
       if (g.commit.needsApproval && mode !== 'auto' && mode !== 'hybrid')
-        return { decision: 'ask', reason: 'Flux: this project requires your approval before every commit.' };
+        return { decision: 'ask', approval: true, reason: commitQuestion({ dir, b, msgs, ctx }) };
       return null;
     }
     case 'add': case 'stage': {
@@ -166,5 +185,26 @@ function positionals(rest, optsWithArg) {
 }
 function secretHits(rels, secret) { return rels.filter(r => r && !r.startsWith('..') && secret(r)); }
 function deny(reason) { return { decision: 'deny', reason }; }
+
+// The body of the first here-document in a command (git commit -F - <<'EOF' ... EOF).
+function heredoc(command) {
+  const m = command.match(/<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n([\s\S]*?)\n\s*\2\s*(?:\n|$)/);
+  return m ? m[3] : null;
+}
+
+// The plain question the developer sees before a commit: what, where, and why they are asked.
+function commitQuestion({ dir, b, msgs, ctx }) {
+  const subject = (msgs.find(m => m && m.trim()) || '').trim().split('\n')[0].slice(0, 100);
+  const stagesToo = !!ctx.stagesInCommand;
+  let what = 'the staged changes';
+  if (stagesToo) what = 'the files this command stages';
+  else if (ctx.stagedFiles) {
+    const n = (ctx.stagedFiles(dir) || []).length;
+    what = n === 1 ? '1 file' : `${n} files`;
+  }
+  const repo = path.basename(ctx.repoRoot ? (ctx.repoRoot(dir) || dir) : dir);
+  return `Commit ${what} in ${repo} on branch ${b}${subject ? ` with the message "${subject}"` : ''}? ` +
+    'You chose to approve every commit in this project.';
+}
 
 module.exports = { evaluate, AI_TRAILER };
