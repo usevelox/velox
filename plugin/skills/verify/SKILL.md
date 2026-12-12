@@ -67,8 +67,10 @@ argument-hint: "[task folder name, default: the task being implemented]"
      plan's by-hand steps with what each should show, the test account to use if one fits
      (`${CLAUDE_PLUGIN_ROOT}/docs/test-accounts.md`: its role and where it comes from, never a
      value you read), and `.velox/tasks/<task>/screens/` for screenshots. It answers per step,
-     passed or failed. If the app asks for a sign-in no test account covers, ask the developer
-     to sign in in Velox's browser, then call the helper again. If it says a page did not match
+     passed or failed. If the app asks for a sign-in no test user covers, look for a
+     login in the project's secrets files (part 2 of the same file), then call the helper again
+     with its file and field names; the developer allows it in one question. Only if there is none
+     or they deny it, ask them to sign in in Velox's browser. If it says a page did not match
      the steps, try once more one effort level higher before counting it as a failure. For an
      API-only change, call the changed endpoints on the local address yourself (a few short
      requests) and record the answers.

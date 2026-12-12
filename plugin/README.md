@@ -17,6 +17,7 @@ no secrets in the plugin. See `docs/development.md` at the repository root for t
 - `skills/verify` — `/velox:verify` runs each repo's build/lint/test verbs and fixes what the change broke (three rounds at most).
 - `skills/ship` — `/velox:ship` commits once per repo (approved), pushes, opens a draft PR on GitHub, links multi-repo PRs.
 - `skills/report` — `/velox:report` writes the one-page feature report with Mermaid diagrams and the index, and keeps project lessons in `.velox/notes.md`.
+- `skills/sign-in` — `/velox:sign-in` signs in to the developer's own test app with a login from the project, after one Allow/Deny question (`scripts/sign-in.js`, `lib/logins.js`, `lib/signin-page.js`, `docs/test-accounts.md`).
 - `docs/task-files.md` — the task folder: `ticket.md`, `study.md`, `decisions.md`, `plan.md`, `log.md`.
 - `hooks/git-guard.js` — PreToolUse hook on Bash: denies git commands outside the project's policy,
   denies staging secret paths, asks before each commit when configured. Inert where no `velox.json` exists.

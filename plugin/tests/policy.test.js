@@ -437,3 +437,47 @@ test('migrate: exclude lines are added once and only where the old ones are', ()
   mfs.writeFileSync(f, 'node_modules/\n');
   assert.equal(migrate.updateExclude(f), false);
 });
+
+// ---- signing in with a login from the project's secrets files ----
+const logins = require('../lib/logins');
+const { signInQuestion } = require('../lib/policy');
+
+test('logins: reads JSON, dotenv, YAML-like and headed text', () => {
+  const keys = (t, f) => logins.readEntries(t, f).map(e => `${e.key}=${e.value}`);
+  assert.deepEqual(keys('{"staging":{"admin":{"email":"a@x.test","password":"p"}}}', 'a.json'), ['staging > admin > email=a@x.test', 'staging > admin > password=p']);
+  assert.deepEqual(keys('# note\nexport ADMIN_EMAIL="a@x.test"\nADMIN_PASSWORD=p=1:2\n', '.env'), ['ADMIN_EMAIL=a@x.test', 'ADMIN_PASSWORD=p=1:2']);
+  assert.deepEqual(keys('staging:\n  admin:\n    email: a\n    password: p\n  agent:\n    password: q\n', 'a.yml'), ['staging > admin > email=a', 'staging > admin > password=p', 'staging > agent > password=q']);
+  assert.deepEqual(keys('## Staging\n- **Email:** a\n- Password: `p`\n', 'a.md'), ['Staging > Email=a', 'Staging > Password=p']);
+});
+
+test('logins: describing a file gives names and hosts, never values', () => {
+  const t = JSON.stringify({ url: 'https://staging.example.com/login?k=s3cret', email: 'a@x.test', password: 's3cret', apiKey: 's3cret' });
+  const out = logins.describe(logins.readEntries(t, 'a.json'));
+  assert.deepEqual(out.map(f => f.key), ['url', 'email', 'password']);
+  assert.equal(out[0].host, 'staging.example.com');
+  assert.ok(!/s3cret|a@x\.test/.test(JSON.stringify(out)));
+  assert.deepEqual(logins.describe(logins.readEntries('API_KEY=abc', '.env')), []);
+});
+
+test('logins: only test hosts, only files in the project, nothing marked live', () => {
+  const dir = mfs.realpathSync(mfs.mkdtempSync(mp.join(mos.tmpdir(), 'velox-log-')));
+  mfs.mkdirSync(mp.join(dir, '.secrets')); mfs.writeFileSync(mp.join(dir, '.secrets/a.env'), 'U_EMAIL=a\nU_PASSWORD=p\n');
+  const job = { project: dir, address: 'https://staging.example.com/login', file: '.secrets/a.env', user: 'U_EMAIL', password: 'U_PASSWORD' };
+  assert.equal(logins.checkSignIn(job), null);
+  assert.equal(logins.checkSignIn({ ...job, address: 'http://localhost:3000' }), null);
+  assert.match(logins.checkSignIn({ ...job, address: 'https://app.example.com' }), /not a local or test address/);
+  assert.match(logins.checkSignIn({ ...job, password: 'PROD_PASSWORD' }), /live or production/);
+  assert.match(logins.checkSignIn({ ...job, file: '../x.env' }), /not found|outside/);
+  assert.deepEqual(logins.findLogins(dir, []).map(l => l.file), ['.secrets/a.env']);
+  assert.throws(() => logins.readLogin({ ...job, password: 'NOPE' }), /"NOPE" is not in/);
+});
+
+test('sign-in: the guard always asks, names the server and the login, and wants the command alone', () => {
+  const go = 'node "/p/scripts/sign-in.js" go "/my app" --at "https://staging.example.com/login" --file ".secrets/a.md" --user "Admin > Email" --password "Admin > Password"';
+  const q = signInQuestion(go);
+  assert.equal(q.decision, 'ask');
+  assert.match(q.reason, /staging\.example\.com.*\.secrets\/a\.md.*Admin > Password/);
+  assert.equal(signInQuestion(`${go} && git push`).decision, 'deny');
+  assert.equal(signInQuestion('node /p/scripts/sign-in.js look /app'), null);
+  assert.equal(signInQuestion('git status'), null);
+});

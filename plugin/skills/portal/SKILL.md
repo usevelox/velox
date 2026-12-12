@@ -20,8 +20,8 @@ argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <s
 ## Hard rules
 - **Never type a password, code or token, never store one, and never submit a sign-in form**,
   even one the browser filled in by itself. The portal is a real system with the developer's
-  real account: only the developer signs in. (Test accounts are a different thing, for the
-  developer's own app on a test host only: see `${CLAUDE_PLUGIN_ROOT}/docs/test-accounts.md`.)
+  real account: only the developer signs in. (Signing in to the developer's own
+  app on a test host is a different thing: see `${CLAUDE_PLUGIN_ROOT}/docs/test-accounts.md`.)
 - **When the portal shows a sign-in page**: bring the sign-in page up in Velox's browser, notify
   (`node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "Velox" "Please sign in to the portal in Velox's browser"`),
   and say in one line that you are waiting. Then wait without asking: check the page about every

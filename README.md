@@ -43,6 +43,7 @@ Then open Claude Code in your project folder and run `/velox:setup` once. Update
 | `/velox:study <ticket>` | Starts the cycle on a given ticket: an issue number, a URL, a file, or pasted text. |
 | `/velox:status` | Every task in the project: waiting for you, in progress, done (with PR links). |
 | `/velox:portal teach` | Teaches Velox a ticket portal that has no API, once, by walking through it together in a browser. |
+| `/velox:sign-in` | Signs in to your app on a local or test server with a login kept in the project, after one Allow/Deny question. |
 | `/velox:detect on` | A background check for new tickets every few minutes in working hours. It notifies you and never starts work on its own. |
 
 Each stage also runs alone: `/velox:clarify`, `/velox:plan`, `/velox:implement`, `/velox:verify`,
@@ -80,9 +81,10 @@ Jira, Azure DevOps and email are planned.
   seen; keep server-side branch protection on.
 - **No secrets in the plugin.** Config refers to secrets by name (an environment variable, the keychain, a
   gitignored file). The hook refuses to stage your declared secret paths.
-- **No passwords typed.** Velox never types a real password or submits a sign-in form. It opens the page,
-  notifies you, and carries on once you have signed in. In your own app it uses only test accounts from your
-  seed and fixture files, and only on localhost or a test server you named.
+- **Claude never sees your passwords.** On your ticket portal and live sites, Velox opens the page and you
+  sign in once; its browser remembers it. In your own app, on localhost or a test server, it uses test users
+  from your seed and fixture files, or, after you allow it each time, a login from your secrets file: Velox's
+  browser reads it and types it on your machine, and the password is hidden from everything Claude sees.
 - **Invisible to your team.** Velox's name appears in no commit, branch, pull request or ticket comment.
   Everything goes out from your account, in your voice. Its working files (`.velox/`) stay out of git.
 

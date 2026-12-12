@@ -6,7 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 const { findConfig, taskModeFor } = require('../lib/config');
-const { evaluate } = require('../lib/policy');
+const { evaluate, signInQuestion } = require('../lib/policy');
 
 let input = '';
 process.stdin.setEncoding('utf8');
@@ -16,6 +16,12 @@ process.stdin.on('end', () => {
   try { ev = JSON.parse(input || '{}'); } catch { return process.exit(0); }
   if (ev.tool_name !== 'Bash' && ev.tool_name !== 'PowerShell') return process.exit(0);
   const command = (ev.tool_input && ev.tool_input.command) || '';
+  // Using a login from the project's secrets files is the developer's call, every time.
+  const signIn = signInQuestion(command);
+  if (signIn) {
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: signIn.decision, permissionDecisionReason: signIn.reason } }));
+    return process.exit(0);
+  }
   if (!/\bgit\b/.test(command)) return process.exit(0);
   const cwd = ev.cwd || process.cwd();
   const ctx = {

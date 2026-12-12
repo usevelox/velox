@@ -207,4 +207,19 @@ function commitQuestion({ dir, b, msgs, ctx }) {
     'You chose to approve every commit in this project.';
 }
 
-module.exports = { evaluate, AI_TRAILER };
+// Signing in with a login from the project's secrets files (scripts/sign-in.js go) always asks the
+// developer, in words that say where and with which login. Returns { decision, reason } or null.
+function signInQuestion(command) {
+  if (!/sign-in\.js/.test(command)) return null;
+  const segments = splitSegments(command);
+  const words = segments.map(tokenize).find(w => w.some(x => /(^|[\\/])sign-in\.js$/.test(x)));
+  if (!words) return null;
+  const args = words.slice(words.findIndex(x => /(^|[\\/])sign-in\.js$/.test(x)) + 1);
+  if (args[0] !== 'go') return null;
+  if (segments.length > 1 || /[`]|\$\(/.test(command)) return { decision: 'deny', reason: 'Velox: run the sign-in as a command of its own, so the developer sees exactly what they allow.' };
+  const opt = n => { const i = args.indexOf(`--${n}`); return i < 0 ? '' : args[i + 1] || ''; };
+  let host = opt('at'); try { host = new URL(host).host; } catch { /* the script refuses it */ }
+  return { decision: 'ask', reason: `Let Velox sign in to ${host} with the login in ${opt('file')} ("${opt('password')}")? It is read and typed inside Velox's browser on this machine; Claude never sees the password.` };
+}
+
+module.exports = { evaluate, signInQuestion, AI_TRAILER };

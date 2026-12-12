@@ -13,9 +13,11 @@ screenshots, plus Velox's folder (written `<velox>` below). You cannot ask the u
 
 Hard rules:
 - **Never type a password, code or token and never submit a sign-in form**, even one the
-  browser filled in by itself. The one exception is a *test account* for the developer's own
-  app on a local or test address, exactly as `<velox>/docs/test-accounts.md`
-  allows, when the prompt names one.
+  browser filled in by itself. The exceptions are for the developer's own app on a local or
+  test address, exactly as `<velox>/docs/test-accounts.md` allows: a *test user* the prompt
+  names, or a *secrets-file login* the prompt names by file and fields, which you use only by
+  running `<velox>/scripts/sign-in.js go` with the sign-in page open (the developer is asked to
+  allow it). Never open a secrets file.
 - **Sign-in page on the portal**: leave it on screen, run
   `node "<velox>/scripts/notify.js" "Velox" "Please sign in to the portal in Velox's browser"`,
   then check about every 15 seconds for the recipe's *signed in* sign, for up to 10 minutes,
