@@ -11,7 +11,8 @@ The developer should only have to say yes. Follow `${CLAUDE_PLUGIN_ROOT}/docs/te
    `velox.json` (`node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`), an address host the `look`
    step shows, or the project's guides. Ask only if none of these has it.
 2. **Login.** A test user that fits (`app.accounts`) first. Otherwise run the `look` step and pick
-   the entry that matches the server and the role the job needs. Several fit equally: ask which,
+   the entry that matches the server and the role the job needs, from `fields` or, when the
+   layout is unusual, from the `outline` by line and word. Several fit equally: ask which,
    by name, following `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`. None: say where you looked and
    ask where the login is kept.
 3. **Sign in.** Open the page in Velox's browser and run the `go` step. Say in one line before it:

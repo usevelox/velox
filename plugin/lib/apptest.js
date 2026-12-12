@@ -4,7 +4,7 @@
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|::1)$/i;
 // A host label that marks a test environment (e.g. staging.example.com, app-dev.example.com, qa1.x.io).
-const TEST_LABEL = /^(?:[a-z0-9]+-)*(staging|stage|dev|develop|development|test|testing|qa|uat|sandbox|preview)\d*(?:-[a-z0-9]+)*$/i;
+const TEST_LABEL = /^(?:[a-z0-9]+-)*(staging|stage|stag|stg|dev|devel|develop|development|test|tests|testing|tst|qa|qc|uat|sit|acceptance|integration|sandbox|sbx|preview|demo|pre-?prod|non-?prod)\d*(?:-[a-z0-9]+)*$/i;
 
 function hostOf(url) {
   try { return new URL(url).hostname.toLowerCase(); } catch { return null; }

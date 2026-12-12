@@ -481,3 +481,57 @@ test('sign-in: the guard always asks, names the server and the login, and wants 
   assert.equal(signInQuestion('node /p/scripts/sign-in.js look /app'), null);
   assert.equal(signInQuestion('git status'), null);
 });
+
+const secretText = require('../lib/secret-text');
+const RTF = String.raw`{\rtf1\ansi\ansicpg1252{\fonttbl\f0\fswiss Helvetica;}{\*\expandedcolortbl;;}
+\f0\b Agent console / Admin\b0 \
+{\field{\*\fldinst{HYPERLINK "https://shop-stg.example.com/login"}}{\fldrslt https://shop-stg.example.com/login}}\
+Email: admin@example.test\
+Password: Zx9\'e9\{1\}\\\u8364 ?\
+\
+Zanzibar\
+Username: bob\
+Password:\
+sunshine\
+\
+Production admin\
+root@example.test / Qwe123}`;
+
+test('secret text: rich text becomes lines, and the outline shows no value', () => {
+  const t = secretText.toText(Buffer.from(RTF), 'a.rtf');
+  assert.equal(t.split('\n')[3], 'Password: Zx9é{1}\\€');
+  const o = secretText.outline(t);
+  assert.deepEqual(o.slice(0, 4), ['Agent console / Admin', '<address shop-stg.example.com>', 'Email: <email>', 'Password: <hidden>']);
+  assert.ok(!/Zx9|sunshine|Qwe|bob|Zanzibar|@/.test(o.join('\n')), o.join('\n'));
+  // unlabelled passwords, even ones made of label words
+  assert.deepEqual(secretText.outline('admin@example.test\nadmin\n\nlogin admin pass admin\nPassword:secret'), ['<email>', '<hidden>', '', 'login admin pass <hidden>', 'Password: <hidden>']);
+  assert.match(secretText.toText(Buffer.from('<p>Email: a@x.test<br>Password: a&amp;b</p>'), 'a.html'), /Password: a&b/);
+  assert.throws(() => secretText.toText(Buffer.from('PK\x03\x04zip'), 'a.docx'), /cannot be read/);
+});
+
+test('logins: rich text gives fields by section, and lines can be pointed at', () => {
+  const dir = mfs.realpathSync(mfs.mkdtempSync(mp.join(mos.tmpdir(), 'velox-rtf-')));
+  mfs.mkdirSync(mp.join(dir, '.secrets')); mfs.writeFileSync(mp.join(dir, '.secrets/a.rtf'), RTF);
+  const [f] = logins.findLogins(dir, []);
+  assert.deepEqual(f.fields.map(x => x.key), ['Agent console / Admin > address', 'Agent console / Admin > Email', 'Agent console / Admin > Password', 'section at line 6 > Username', 'section at line 6 > Password', 'Production admin > Email', 'Production admin > Password']);
+  assert.ok(!/Zx9|sunshine|Qwe|bob|Zanzibar|@/.test(JSON.stringify(f)));
+  const read = (user, password) => logins.readLogin({ project: dir, file: '.secrets/a.rtf', user, password });
+  assert.deepEqual(read('Agent console / Admin > Email', 'Agent console / Admin > Password'), { user: 'admin@example.test', password: 'Zx9é{1}\\€' });
+  assert.deepEqual(read('line 7 word 2', 'line 9'), { user: 'bob', password: 'sunshine' });
+  assert.throws(() => read('line 12 word 1', 'line 12 word 3'), /live or production/);
+  assert.throws(() => read(null, 'line 99'), /nothing at/);
+});
+
+test('logins: reads unlabelled lines, "Admin <link>" and "email password"', () => {
+  const t = 'Admin https://shop-stg.example.com/login\nAgent - https://agent-stg.example.com\n\nAgent console / Admin\nadmin@example.test Zx9!\n\nAgent\na@example.test | q:w\nhello@example.test for any help';
+  const e = logins.readEntries(t, 'a.rtf');
+  assert.deepEqual(e.slice(0, 2).map(x => x.key), ['Admin address', 'Agent address']);
+  assert.deepEqual(e.slice(2).map(x => `${x.key}=${x.value}`), ['Agent console / Admin > Email=admin@example.test', 'Agent console / Admin > Password=Zx9!', 'Agent > Email=a@example.test', 'Agent > Password=q:w']);
+  assert.match(logins.checkSignIn({ project: '/', address: 'https://shop-stg.example.com', file: 'x', password: 'Production admin > Password' }), /live or production/);
+});
+
+test('test server names: common short forms count, live ones do not', () => {
+  const { hasTestLabel } = require('../lib/apptest');
+  for (const h of ['shop-manage-stg.example.com', 'stg.example.com', 'app-preprod.example.com', 'uat2.example.com', 'demo.example.com']) assert.ok(hasTestLabel(h), h);
+  for (const h of ['shop-manage.example.com', 'app-prod.example.com', 'prod.example.com', 'postgres.example.com', 'latest.example.com', 'example.dev']) assert.ok(!hasTestLabel(h), h);
+});

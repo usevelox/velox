@@ -127,7 +127,7 @@ it" (`${CLAUDE_PLUGIN_ROOT}/docs/questions.md`).
   on this machine to try each change in the browser, the way you would." When accounts were
   found, name the roles and the file, never the passwords; choices: "Yes, on my local app
   (Recommended)", "Yes, also on a test server" (then ask its address; only a name with staging,
-  dev, test, qa or similar in it is accepted), "No, don't sign in". When none were found:
+  stg, dev, test, qa or similar in it is accepted), "No, don't sign in". When none were found:
   "Is there a seed, fixture or example file with test users?" with "No, skip this
   (Recommended)" and the developer may type a path. Say plainly that Velox never signs in to a
   live site, and that a login in a secrets file (such as a `.secrets` folder) is used only on a

@@ -181,6 +181,7 @@ Options are independent: any combination can be on, and each can be switched off
 - 2026-12-09 (go live, part 2): The org and repo were renamed (`usevelox/velox`) and the owner installed `velox@usevelox` from GitHub, which worked. For the plugin directory: the listing icon is a white "V" with speed lines on a blue-to-cyan rounded square (owner's pick of three; `plugin/.claude-plugin/icon.png`, source `docs/icon.svg`); the directory takes the icon only at the first submission. `plugin.json` gains `displayName`, `homepage`, `repository`, `supportUrl` (the GitHub issues page), `icon`, and `network.hosts` (github.com and api.github.com for `gh`, registry.npmjs.org for the pinned browser server); the portal and the developer's own app are set per project, and the manifest has no way to declare user-set hosts. `claude plugin validate ./plugin --strict` passes. The repository goes public on the owner's word; the directory submission is made by the owner at claude.ai/directory/manage (a paid plan, a contact email, compliance and data-handling answers). Version 0.15.1.
 - 2026-12-12 (directory parked): The plugin directory accepts hooks, local MCP servers and scripts only from Verified organizations, and those are Velox's core. Decision (owner): keep Velox as it is, installable from GitHub, go on with features, and return to the directory later (asking for Verified needs a paid plan and a proven domain).
 - 2026-12-12 (ask, then sign in): On a real project Velox refused to use a login in the project's `.secrets` folder and told the owner to open the page and type it himself, which he found pointless. Decision (owner): Velox asks for access, and on a yes does everything. Built so that Claude still never sees or types the password: code inside Velox's browser reads the file and types it, and hides the value from the tools' output. The question is the guard's own Allow/Deny prompt, the one approval Velox cannot skip, and the only question asked. It replaces the 2026-12-07 rule "never from a secrets file" for the developer's own app on local and test servers; the portal and live sites stay a sign-in the developer makes once. It is its own skill, so it also applies to requests outside a ticket. Version 0.16.0.
+- 2026-12-12 (first real sign-in): On the owner's staging app 0.16.0 gave up twice: the server was named `...-stg`, which the test-name list lacked, and the login was in a rich-text file. Fixes: the list gained the common short forms (stg, tst, sit, sbx, preprod, demo...); secrets files are read as rich text, HTML, Markdown or plain text, with logins found by section; and for any other layout `look` adds an outline of the file with every value masked, so Claude points at a line and word instead of handing the job back. Version 0.16.1.
 
 ## Trying the current slice
 
@@ -199,7 +200,7 @@ not run. `/velox:setup` and `/velox:study "<ticket text>"` are the commands to s
 
 ## Status and next steps (handover for any model or session)
 
-Where things stand on 2026-12-12 (v0.16.0):
+Where things stand on 2026-12-12 (v0.16.1):
 - The whole cycle is built and has run on the owner's real project (Study to Ship, then Report), with the
   helpers (v0.14.0) not yet tried on a real ticket. Verified on the sandbox repository end to end (GitHub
   issue to draft PR) and on local demos; see the feature table for what is verified where.

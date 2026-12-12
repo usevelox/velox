@@ -9,7 +9,9 @@ const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'velox-signin-
 const env = { ...process.env, CLAUDE_CONFIG_DIR: path.join(tmp, 'claude') };
 const PW = 'inv3nted "pa&ss/word';
 fs.mkdirSync(path.join(tmp, 'app/.secrets'), { recursive: true });
-fs.writeFileSync(path.join(tmp, 'app/.secrets/logins.md'), `# Staging admin\n- Email: admin@example.test\n- Password: ${PW}\n\n# Wrong\nEmail: admin@example.test\nPassword: nope-nope\n`);
+fs.writeFileSync(path.join(tmp, 'app/.secrets/logins.md'), `# Staging admin\n- Email: admin@example.test\n- Password: ${PW}\n\n# Old admin\nEmail: admin@example.test\nPassword: nope-nope\n`);
+
+fs.writeFileSync(path.join(tmp, 'app/.secrets/odd.rtf'), `{\\rtf1\\ansi{\\fonttbl\\f0 Arial;}\\f0\\b Agent console / Admin\\b0\\par\nadmin@example.test / ${PW}\\par}`);
 
 const form = (two, step) => `<form method="post" action="${two ? `/two${step === 2 ? '?p=1' : ''}` : '/login'}">${step === 2 ? '' : '<input name="email" type="email">'}${two && step !== 2 ? '' : '<input name="password" type="password">'}<button>Go</button></form>`;
 const site = http.createServer((q, r) => {
@@ -28,16 +30,16 @@ const site = http.createServer((q, r) => {
   const rpc = (method, params) => new Promise(res => { const n = ++id; wait[n] = res; mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: n, method, params }) + '\n'); });
   const tool = async (name, args = {}) => { const m = await rpc('tools/call', { name, arguments: args }); return JSON.stringify(m.result || m.error); };
   const cli = (...a) => new Promise(res => { let o = ''; const p = spawn('node', [path.join(PLUGIN, 'scripts/sign-in.js'), ...a], { env }); p.stdout.on('data', d => { o += d; }); p.stderr.on('data', d => { o += d; }); p.on('close', () => { all += o; res(JSON.parse(o)); }); });
-  const go = (name, where = at) => cli('go', path.join(tmp, 'app'), '--at', where, '--file', '.secrets/logins.md', '--user', `${name} > Email`, '--password', `${name} > Password`);
+  const go = (name, where = at, file = '.secrets/logins.md') => cli('go', path.join(tmp, 'app'), '--at', where, '--file', file, '--user', `${name} > Email`, '--password', `${name} > Password`);
   let code = 0;
   try {
     await rpc('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
     mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
     const found = await cli('look', path.join(tmp, 'app'));
-    assert.deepEqual(found.logins[0].fields.map(f => f.key), ['Staging admin > Email', 'Staging admin > Password', 'Wrong > Email', 'Wrong > Password']);
+    assert.deepEqual(found.logins.find(l => /md$/.test(l.file)).fields.map(f => f.key), ['Staging admin > Email', 'Staging admin > Password', 'Old admin > Email', 'Old admin > Password']);
     console.log('ok  look lists field names only');
     await tool('browser_navigate', { url: `${at}/login` });
-    let r = await go('Wrong'); assert.equal(r.ok, false); assert.match(r.reason, /did not accept/); console.log('ok  wrong login:', r.reason);
+    let r = await go('Old admin'); assert.equal(r.ok, false); assert.match(r.reason, /did not accept/); console.log('ok  wrong login:', r.reason);
     r = await go('Staging admin'); assert.equal(r.ok, true, JSON.stringify(r)); console.log('ok  signed in, one page');
     const snap = await tool('browser_snapshot'); assert.match(snap, /Dashboard/); assert.match(snap, /password hidden/); console.log('ok  a page that echoes the password shows it hidden');
     await tool('browser_network_requests', { static: true }); let net = ''; for (let i = 1; i < 12; i++) net += await tool('browser_network_request', { index: i, part: 'request-body' });
@@ -45,6 +47,9 @@ const site = http.createServer((q, r) => {
     await tool('browser_evaluate', { function: '() => document.body.innerText' });
     await tool('browser_navigate', { url: `${at}/two` });
     r = await go('Staging admin'); assert.equal(r.ok, true, JSON.stringify(r)); console.log('ok  signed in, name first then password');
+    await tool('browser_navigate', { url: `${at}/login` });
+    r = await cli('go', path.join(tmp, 'app'), '--at', at, '--file', '.secrets/odd.rtf', '--user', 'line 2 word 1', '--password', 'line 2 words 3-4');
+    assert.equal(r.ok, true, JSON.stringify(r)); console.log('ok  signed in from a rich-text file, pointing at a line and words');
     r = await go('Staging admin', 'https://app.example.com/login'); assert.equal(r.ok, false); console.log('ok  live address refused:', r.reason);
     for (const f of [PW, JSON.stringify(PW).slice(1, -1), JSON.stringify(JSON.stringify(PW)).slice(3, -3), encodeURIComponent(PW), 'nope-nope', new URLSearchParams({ v: PW }).toString().slice(2)])
       assert.ok(!all.includes(f), 'a password appeared in some output');
