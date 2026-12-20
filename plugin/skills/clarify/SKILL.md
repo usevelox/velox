@@ -28,7 +28,9 @@ argument-hint: "[task folder name, default: the most recently studied task]"
 - No fabrication: never answer a judgment question on the user's behalf, and never present a
   guess as something the code shows.
 - Ask with Claude Code's question prompt (the `AskUserQuestion` tool), never as a wall of text in
-  chat. At most four questions per prompt, two to four choices each. Put your recommendation
+  chat and never as a lettered list to answer by code ("1A 2A 3A"), however the conversation
+  went before (a long explanation in chat, a typed "go on", a closed pop-up). More than four
+  questions means several prompts, one after another. At most four questions per prompt, two to four choices each. Put your recommendation
   first and label it "(Recommended)". Each choice's description says what it means for the
   work in a few words. The user can always type their own answer instead.
 - Each question must stand on its own: the user sees only the prompt, not the study. Name the
@@ -59,8 +61,10 @@ with the reason. When you ask, notify first:
 1. Sort the study's candidate questions into **settled from the code** and **judgment calls**.
    Settle the first group now by reading the code.
 2. Order the judgment calls by impact (scope and behaviour first, details last) and group
-   related ones. Ask them through the question prompt, a few per prompt.
-3. If anything was settled from the code, add one question to the last prompt: "I settled these
+   related ones. Ask them through the question prompt, a few per prompt, prompt after prompt
+   until all are answered.
+3. If anything was settled from the code, or decided by you from an earlier task or the
+   project's notes, add one question to the last prompt (never a list in chat to object to): "I settled these
    from the code: <one short clause each>. Keep them?" with the choices "Keep all
    (Recommended)" and "Change one". If the user picks "Change one" or types a correction,
    ask which and record their answer instead.

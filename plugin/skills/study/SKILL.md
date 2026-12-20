@@ -94,14 +94,17 @@ argument-hint: "<#issue number, issue URL, ticket text, or path to a file>"
    question prompt, rules in `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`: "Is this ticket clear
    to you? Clarify's questions only make sense once it is." Choices:
    - "Clear, go on (Recommended)".
-   - "Explain it more simply": explain again in fewer, plainer words with an everyday example
-     of a user meeting it, then ask again.
+   - "Explain it more simply": explain again in chat, in fewer, plainer words, with an everyday
+     example of a user meeting it (as long as it needs), then ask again.
    - "Show me where this is": name each place with the file and line and say in one line what
      happens there; if the project's app is already running on this machine, offer to open the
      page in Velox's browser. Then ask again.
    - "This reading looks wrong": ask what they understand differently (they type it), fix the
      study, show the corrected **In plain words**, and ask again.
-   A typed question gets a plain answer, then the same check. Stop after the developer says it is
+   "Ask again" always means the pop-up, in the same message as the explanation, with the gist in
+   one sentence in its question ("Is it clear now? In short: ..."): never "say 'go on' when this
+   is clear". A typed question or request ("clarify even more"), also one typed after closing the
+   pop-up, gets its answer in chat, then the same pop-up check. Stop after the developer says it is
    clear. Record the outcome in the Study entry of `log.md` ("Developer confirmed the ticket is
    clear", or what was corrected). With no one to answer (a headless run), skip the check and say
    so in the log.

@@ -7,6 +7,20 @@ Every question Velox asks the developer, in any stage, follows these rules.
 2. **Use Claude Code's question prompt** (the `AskUserQuestion` tool): two to four choices, the
    recommended one first and labelled "(Recommended)", and the user can always type their own
    answer. Related questions go in one prompt, at most four per prompt.
+   **Every question is a pop-up, every time.** The developer answers with a click and moves to
+   the next one; a block of questions typed in chat makes them read, count and type codes.
+   - Never end a message with a question typed in chat, an invitation to reply ("say 'go on'
+     when this is clear", "tell me if any is wrong") or a lettered list to answer by code
+     ("answer like 1A 2A 3A").
+   - After explaining anything in chat, the same message ends with the pop-up that asks.
+   - More than four questions: several pop-ups one after another, the most important first.
+   - Things Velox decided itself are confirmed in a pop-up too ("Keep them?"), not listed in chat
+     for the developer to object to.
+   - A typed reply, or a pop-up the developer closed to type something, changes nothing: answer
+     what they typed, then ask the next question as a pop-up again. Only a developer who says
+     "ask me in chat" gets typed questions.
+   - The one exception: the tool does not exist in this run (the call fails as unknown or
+     unavailable). Then ask in chat, one question per message.
 3. **Say why you are asking.** The question itself names the thing being decided and, in a few
    words, why it matters ("Which branch do new features start from? Velox creates every work
    branch from it."). The user sees only the prompt, so it must stand on its own.
@@ -22,8 +36,9 @@ Every question Velox asks the developer, in any stage, follows these rules.
    their own wording.
 
    **When the user picks it** (or answers with a question, or "?"), ask a *new* question that
-   explains itself. The question box can cover the chat, so an explanation written only in chat
-   may never be seen, and the same words a second time explain nothing.
+   explains itself: the pop-up is what the developer reads first, and the same words a second
+   time explain nothing. An explanation too long for a question (a story, a list of steps) goes in
+   chat first, and the same message still ends with the new pop-up, whose text carries the gist.
    - **New question text**, starting with "In other words:", then in this order: what is being
      decided, in everyday words and without the terms that lost them; why it matters for this task;
      what the user would actually see or get either way, with a concrete example from their project
@@ -36,6 +51,6 @@ Every question Velox asks the developer, in any stage, follows these rules.
      answer: take the recommendation and record it as "decided by Velox: the developer asked it to
      pick".
    - If the same prompt held other questions, ask them again too, unchanged, beside the new one.
-   - Optional: one short line in chat before the box ("Here it is in plainer words"). Never only chat.
+   - Never only chat: the turn that explains always ends with the pop-up.
 6. **Show what was decided without asking.** After asking, list the defaults and detected values
    Velox chose on one short screen and offer "Looks good (Recommended)" / "Change something".
