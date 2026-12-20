@@ -133,9 +133,8 @@ it" (`${CLAUDE_PLUGIN_ROOT}/docs/questions.md`).
   live site, and that a login in a secrets file (such as a `.secrets` folder) is used only on a
   local or test server, after asking each time, without Claude seeing the password.
 
-If the developer picks "I don't get this question, explain it" or answers with a question,
-explain what is being decided and what each choice means, with an example from this project,
-then ask the same question again.
+If the developer picks "I don't get this question, explain it" or answers with a question, ask a
+new question that explains itself, as rule 5 of `${CLAUDE_PLUGIN_ROOT}/docs/questions.md` says.
 
 ## 5. Summary (one screen)
 Show a short plain list, grouped as: project and repos (with each repo's account), how work is

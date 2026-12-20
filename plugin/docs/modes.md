@@ -62,10 +62,14 @@ developer understands it before reviewing the PR. In every mode it ends with the
 confirm with the writer, if any. The same list goes into the Report entry
 of `log.md`.
 
+## Review rounds
+When a reviewer sends work back, every mode asks twice: the list of what to do about the comments,
+and the replies before they are posted (`${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md`).
+
 ## Notifications
 At each moment the developer is needed or a task ends, run
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/notify.js" "<title>" "<one line>"` from the project folder
 (it uses macOS, Windows or Linux notifications, or a terminal bell, and is silent when
 `notify.machine` is false). Moments: questions waiting, plan waiting for approval, an auto-mode
-pause, checks failing, and the pull request opened. Title: the task folder name. Never put a
+pause, checks failing, the pull request opened, and a review list or replies waiting. Title: the task folder name. Never put a
 secret or code in the message.

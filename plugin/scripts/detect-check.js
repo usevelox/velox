@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// One detection check for a project: looks for new tickets at the configured source and notifies
-// the developer. Never starts work and never changes the ticket system.
+// One detection check for a project: looks for new tickets at the configured source, and for work
+// a reviewer sent back (on a GitHub pull request or in the portal), and notifies the developer. Never starts work and never changes the ticket system.
 //   node detect-check.js <project folder> [--force] (--force: ignore working hours)
 // State lives in <project>/.velox/detect/: seen.json (ids already reported), events.md (a readable
 // log of every check), lock (prevents overlapping runs).
@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { findProject: findConfig, ConfigError } = require('../lib/config');
-const { inHours, newTickets } = require('../lib/detect');
+const { inHours, newTickets, newReturned } = require('../lib/detect');
 
 const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -75,6 +75,17 @@ function pluginDataDir() {
   return path.join(base, 'velox-inline');
 }
 
+// Sent back on a GitHub pull request of one of Velox's tasks. Never fatal: null means "could not look".
+let returned = [];
+if (taskFolders.length) try {
+  const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'reviews-github.js'), 'list', '--project', dir],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 });
+  const res = JSON.parse(out);
+  returned = res.returned.map(r => ({ id: r.task, title: r.title, latest: r.latest, note: `${r.comments} comment${r.comments > 1 ? 's' : ''} from ${r.from.join(', ')}` }));
+  // A pull request that could not be read keeps what was known, so it is not announced twice.
+  for (const p of res.problems) { event(`Could not check reviews of ${p.task}: ${p.why}`); if ((seen.returned || {})[p.task] && !returned.some(r => r.id === p.task)) returned.push({ id: p.task, latest: seen.returned[p.task], title: p.task, note: '' }); }
+} catch (e) { event(`Could not check reviews: ${String(e.message).split('\n')[0].slice(0, 120)}`); returned = null; }
+
 let tickets = [];
 const source = config.tickets.source;
 try {
@@ -86,8 +97,8 @@ try {
     const outFile = path.join(DD, 'portal-list.json');
     try { fs.unlinkSync(outFile); } catch { /* fresh */ }
     const prompt = `/velox:portal list — Do not change anything in the portal. Write the result as JSON to ${outFile}: ` +
-      '{"signedOut": false, "tickets": [{"id": "...", "title": "...", "status": "...", "notStarted": true, "priority": "...", "due": "...", "address": "..."}]} ' +
-      'with notStarted true only for tickets in a not-started status of the recipe. If the portal shows a sign-in page, write {"signedOut": true, "tickets": []} and stop.';
+      '{"signedOut": false, "tickets": [{"id": "...", "title": "...", "status": "...", "notStarted": true, "returned": false, "priority": "...", "due": "...", "address": "..."}]} ' +
+      'with notStarted true only for tickets in a not-started status of the recipe, and returned true only for tickets in its Returned status (never ask about a recipe without one). If the portal shows a sign-in page, write {"signedOut": true, "tickets": []} and stop.';
     // The prompt goes first: options such as --allowedTools and --mcp-config take several values.
     const cargs = ['-p', prompt, ...pluginDirArgs(), '--model', config.detection.schedule.model || 'haiku',
       '--max-turns', '40', '--allowedTools', 'mcp__playwright', 'Read', 'Write', 'Glob', 'Bash(node:*)'];
@@ -105,8 +116,12 @@ try {
       fs.writeFileSync(path.join(DD, 'seen.json'), JSON.stringify(seen, null, 2));
       done(0);
     }
+    for (const t of res.tickets.filter(x => x.returned)) {
+      const folder = taskFolders.find(f => f === String(t.id) || f.startsWith(`${t.id}-`)) || String(t.id);
+      if (returned && !returned.some(r => r.id === folder)) returned.push({ id: folder, title: `${t.id} ${t.title}`, latest: 'portal', note: 'returned in the portal' });
+    }
     tickets = res.tickets.filter(t => t.notStarted).map(t => ({ id: t.id, title: t.title, label: t.id, start: `/velox:work ${t.id}` }));
-  } else {
+  } else if (!taskFolders.length) {
     event('No automatic source (tickets.source is manual); nothing to check.');
     done(0);
   }
@@ -123,9 +138,15 @@ delete seen.lastError;
 
 const fresh = newTickets(tickets, seen.ids, taskFolders);
 seen.ids = [...new Set([...seen.ids.map(String), ...tickets.map(t => String(t.id))])];
+const sentBack = returned ? newReturned(returned, seen.returned) : [];
+if (returned) seen.returned = Object.fromEntries(returned.map(r => [r.id, r.latest]));
 seen.lastCheck = stamp();
 fs.writeFileSync(path.join(DD, 'seen.json'), JSON.stringify(seen, null, 2));
 
+for (const r of sentBack) {
+  event(`Sent back: ${r.title} (${r.note})`);
+  notify(`Sent back: ${r.title}`.slice(0, 80), `${r.note}. Answer it with /velox:review ${r.id}`);
+}
 if (firstRun) {
   event(`Watching started. ${tickets.length} open ticket(s) already there: ${tickets.map(t => t.label).join(', ') || 'none'}.`);
   notify('Velox', `Watching for new tickets. ${tickets.length} already open. Start one with /velox:work.`);
@@ -136,5 +157,5 @@ if (firstRun) {
 } else {
   event('No new tickets.');
 }
-console.log(JSON.stringify({ source, checked: tickets.length, new: firstRun ? [] : fresh.map(t => t.label), firstRun }));
+console.log(JSON.stringify({ source, checked: tickets.length, new: firstRun ? [] : fresh.map(t => t.label), sentBack: sentBack.map(r => r.id), firstRun }));
 done(0);

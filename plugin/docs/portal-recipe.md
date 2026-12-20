@@ -27,6 +27,7 @@ Browser: Velox's built-in browser (or the name of another browser tool the proje
 - Not started: <status name(s) of new work, e.g. "New">
 - Started: <status Velox sets when coding begins, e.g. "In Progress">
 - Submitted: <status Velox sets when the pull request opens, e.g. "Under Review">
+- Returned: <status that means the reviewer sent it back, e.g. "Returned"; or "None">
 - Reviewer only (Velox never sets these): <e.g. "Approved", "Done", "Closed">
 
 ## Changing the status

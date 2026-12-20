@@ -47,8 +47,8 @@ argument-hint: "[teach | list | read <ticket id or address> | status <ticket> <s
    that they can save the portal password in Chrome's own password manager inside Velox's browser,
    so a later sign-in is one click on their side (Chrome fills it, they press the button).
 2. Ask the user, with the question prompt where choices fit, where their assigned tickets are
-   listed, which status names mean *not started*, *started*, *submitted*, and which belong to
-   reviewers. Look at the page to propose answers first ("I see a 'My tasks' view with these
+   listed, which status names mean *not started*, *started*, *submitted* and *returned* (a reviewer
+   sent the work back), and which belong to reviewers. Look at the page to propose answers first ("I see a 'My tasks' view with these
    columns...") and ask only what the page does not make clear, following `${CLAUDE_PLUGIN_ROOT}/docs/questions.md`.
 3. Open one ticket together and find its description, comments, attachments, status control and
    comment box.
@@ -71,9 +71,13 @@ level higher, then tell the developer what changed and offer to update the recip
 Record its run (`tuning.js record`) when the stage ends.
 
 ## list — the user's open tickets
-Open *My tickets* as the recipe says. Return the tickets in a *not started* or *started* status:
-id, title, status, priority, due date, address. Order: not started before started, then priority,
+Open *My tickets* as the recipe says. Return the tickets in a *returned*, *not started* or *started* status:
+id, title, status, priority, due date, address. Order: returned first, then not started before started, then priority,
 then due date, then oldest. Work's Select stage proposes from this list.
+
+A recipe without a *Returned* line was made before review rounds existed: look at the status names the
+portal offers, ask the developer once which one means "sent back by the reviewer" (or "None"), and
+add the line to the recipe.
 
 ## read — one ticket, as `ticket.md`
 Open the ticket. Write its text in the `ticket.md` format of
@@ -84,13 +88,15 @@ with `[removed by Velox]`.
 
 ## status — move the ticket
 Only when `tickets.writeBack` is `link` or `status`. Set the recipe's *Started* or *Submitted*
-status with the recipe's steps, then reload the ticket and confirm the new status shows. If the
+status with the recipe's steps (a *returned* ticket goes to *Submitted* after a review round,
+through *Started* if the portal offers no direct way), then reload the ticket and confirm the new status shows. If the
 ticket is in a status the recipe does not list as the step before, do not change it; tell the user.
 The one way back: when the developer stops a task before any code and asks to undo the start,
 set the status recorded in `task.json` "started.from" (a *not started* status), nothing else.
 
 ## comment — post a comment
-Only when `tickets.writeBack` is `status`. Post the text of the given file in the comment box,
+Only when `tickets.writeBack` is `status`, or when the developer approved this very text in a review
+round. Post the text of the given file in the comment box,
 then confirm it appears on the ticket.
 
 ## After any step

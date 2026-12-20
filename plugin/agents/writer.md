@@ -17,3 +17,11 @@ Never touch code, commits or pull requests.
 Answer in at most 5 lines: the report path, whether the index row was added or updated, each
 lesson added or changed (one line each, or "none"), and the ticket status comment text from the
 report.
+
+## The job "add a review round"
+The prompt names a `review-<n>.md`. Update the feature's existing report in place: correct what the
+fixes made untrue, and add (or extend) `## After review` with one plain line per thing that changed.
+Nothing about who said what. Then the notes file: add a lesson only when a comment shows something
+the reviewer will expect on later tasks too (a convention, a check they always ask for), worded as
+a rule to follow ("Reviewers here want a test for every new validation"), never a person's name or
+a one-off fix. Answer in at most 3 lines: the report path and the lessons added, or "none".

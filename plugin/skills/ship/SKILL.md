@@ -104,6 +104,18 @@ argument-hint: "[task folder name] [ship anyway]"
    <links to this task's PRs in other repos and the order to merge them, or "None">
    ```
 
+## Review round
+When the review stage (`${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md`) sends you here, the rules above
+hold, with these differences:
+- `review-<n>.md` must say `Status: approved` (instead of the plan) and the Verify entry of this
+  round must have passed.
+- Commit as usual with a subject that says what changed for the reviewer, not "address review
+  comments" alone. Always a new commit, never an amended one. Push to the same branch, as the repo's
+  bound account (never a plain `git push` when one is set).
+- Do not open a pull request, and do not move the ticket or run Report: the review stage goes on.
+  Update the PR description only where the fixes made it untrue.
+- Append a Ship entry to `log.md` with the commit, then return to the review stage's next step.
+
 ## After every repo is done
 - If the task opened more than one PR, edit each one's description so "Related pull requests"
   links the others and says the merge order (the plan's order of work). On GitHub use

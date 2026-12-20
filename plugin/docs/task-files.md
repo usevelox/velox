@@ -14,6 +14,8 @@ there, so someone who never saw the chat can follow the whole task.
 | `plan.md` | Plan | Changes per repo, order of work, test plan, risks; its `Status:` line |
 | `log.md` | every stage | The running record of what Velox did, in plain language |
 | `pr-<repo>.md` | Ship | The pull request description per repo |
+| `review-<n>.md` | Review | Round n after a reviewer sent the work back: each comment, what is done about it, and its `Status:` line (waiting for approval, approved, done) |
+| `review-<n>.json`, `ticket-review-<n>.md`, `replies-<n>.json`, `reviews.json` | Review | The comments as read, the approved replies, and which comments are already answered |
 | `screens/` | Verify | Screenshots of the change tried in the running app (only when the project has an app) |
 
 Outside the task folder, Report writes `<featuresDir>/<task>.md` and `<featuresDir>/INDEX.md`

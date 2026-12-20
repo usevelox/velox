@@ -535,3 +535,78 @@ test('test server names: common short forms count, live ones do not', () => {
   for (const h of ['shop-manage-stg.example.com', 'stg.example.com', 'app-preprod.example.com', 'uat2.example.com', 'demo.example.com']) assert.ok(hasTestLabel(h), h);
   for (const h of ['shop-manage.example.com', 'app-prod.example.com', 'prod.example.com', 'postgres.example.com', 'latest.example.com', 'example.dev']) assert.ok(!hasTestLabel(h), h);
 });
+
+// ---- review rounds ----
+const reviews = require('../lib/reviews');
+const { newReturned } = require('../lib/detect');
+const person = (login, type = 'User') => ({ login, __typename: type });
+const note = (id, login, body, at = '2026-12-10T10:00:00Z') => ({ databaseId: id, body, url: `u${id}`, createdAt: at, author: person(login) });
+const thread = (comments, over = {}) => ({ isResolved: false, isOutdated: false, path: 'src/a.js', line: 4, comments: { nodes: comments }, ...over });
+const review = (id, login, state, body = '', threads = 0) => ({ databaseId: id, state, body, url: `r${id}`, submittedAt: '2026-12-10T09:00:00Z', author: person(login), comments: { totalCount: threads } });
+const asPr = (threads = [], rs = [], comments = []) => ({ reviewThreads: { nodes: threads }, reviews: { nodes: rs }, comments: { nodes: comments } });
+
+test('reviews: pull request links come from the log once each', () => {
+  assert.deepEqual(reviews.prLinks('PR https://github.com/o/r/pull/7 and (https://github.com/o/r/pull/7), https://github.com/o/api.x/pull/12.').map(p => `${p.slug}#${p.number}`), ['o/r#7', 'o/api.x#12']);
+});
+
+test('reviews: only comments still waiting for an answer', () => {
+  const pr = asPr([
+    thread([note(1, 'rev', 'rename this')]),
+    thread([note(2, 'rev', 'why?'), note(3, 'me', 'because')]),                 // the developer answered last
+    thread([note(4, 'rev', 'a'), note(5, 'ME', 'b'), note(6, 'rev', 'still no')]), // the reviewer came back
+    thread([note(7, 'rev', 'old')], { isResolved: true }),
+  ], [review(20, 'rev', 'CHANGES_REQUESTED', '', 2), review(21, 'rev', 'COMMENTED', 'Please add tests'), review(22, 'rev', 'PENDING', 'draft')],
+  [note(30, 'me', 'ready'), note(31, 'rev', 'ping')]);
+  assert.deepEqual(reviews.newItems(pr, { me: 'me' }).map(i => i.key).sort(), ['c:31', 'r:21', 't:1', 't:6']);
+  assert.deepEqual(reviews.newItems(pr, { me: 'me', handled: ['t:1', 'r:21', 'c:31'] }).map(i => i.key), ['t:6']);
+  const again = reviews.newItems(pr, { me: 'me' }).find(i => i.key === 't:6');
+  assert.equal(again.replyTo, 4); assert.deepEqual(again.earlier, ['rev: a', 'ME: b']);
+  // the developer's own notes, but never what Velox posted
+  assert.deepEqual(reviews.newItems(pr, { me: 'me', own: true, posted: [3] }).map(i => i.key).sort(), ['c:30', 'c:31', 'r:21', 't:1', 't:6']);
+});
+
+test('reviews: sent back needs a person asking for something', () => {
+  const items = (...a) => reviews.newItems(asPr(...a), { me: 'me' });
+  assert.equal(reviews.sentBack(items([], [review(1, 'rev', 'CHANGES_REQUESTED')])), true);
+  assert.equal(reviews.sentBack(items([], [review(1, 'rev', 'APPROVED', 'nice')])), false);
+  assert.equal(reviews.sentBack(items([], [], [{ ...note(1, 'ci'), author: person('ci', 'Bot') }])), false);
+  assert.equal(reviews.sentBack([]), false);
+});
+
+test('reviews: rounds count up, and an unfinished one is resumed', () => {
+  const f = { 'review-1.md': 'Status: done', 'review-2.md': '# R\nStatus: approved\n', 'review-10.md': 'Status: done' };
+  assert.deepEqual(reviews.round([], () => ''), { number: 1, status: null });
+  assert.deepEqual(reviews.round(['review-1.md', 'review-1.json', 'log.md'], x => f[x]), { number: 2, status: null });
+  assert.deepEqual(reviews.round(['review-1.md', 'review-2.md'], x => f[x]), { number: 2, status: 'approved' });
+  assert.deepEqual(reviews.round(['review-10.md', 'review-2.md'], x => f[x]), { number: 11, status: null });
+});
+
+test('reviews: replies need a key and never name the tool', () => {
+  assert.equal(reviews.replyProblem({ key: 't:1', text: 'Done in abc123.' }), null);
+  assert.equal(reviews.replyProblem({ key: 't:1', text: '' }), null);
+  assert.match(reviews.replyProblem({ text: 'x' }), /key/);
+  assert.match(reviews.replyProblem({ key: 'c:1', text: 'Velox fixed it' }), /names Velox/);
+  assert.equal(reviews.conversationText({ text: '\nPlease add tests\nmore' }, 'Added.'), '> Please add tests\n\nAdded.');
+});
+
+test('detection: a return is announced once, and again after a newer comment', () => {
+  const now = [{ id: '7-x', latest: 'b' }, { id: '8-y', latest: 'a' }];
+  assert.deepEqual(newReturned(now, { '8-y': 'a', '7-x': 'a' }).map(r => r.id), ['7-x']);
+  assert.deepEqual(newReturned(now).map(r => r.id), ['7-x', '8-y']);
+  assert.deepEqual(newReturned([], { '7-x': 'a' }), []);
+});
+
+test('status: a review round reopens a complete task', () => {
+  const dir = mfs.realpathSync(mfs.mkdtempSync(mp.join(mos.tmpdir(), 'velox-st-')));
+  const t = mp.join(dir, '.velox/tasks/7-x'); mfs.mkdirSync(t, { recursive: true }); mfs.mkdirSync(mp.join(dir, '.velox/detect'));
+  mfs.writeFileSync(mp.join(dir, 'velox.json'), JSON.stringify({ project: { name: 'P' }, repos: [{ name: 'a', path: '.' }] }));
+  mfs.writeFileSync(mp.join(t, 'log.md'), '# Log\n\n## 2026-12-10 10:00 Report — done\n- https://github.com/o/r/pull/7\n- Task complete.\n');
+  const st = () => JSON.parse(execFileSync(process.execPath, [mp.join(__dirname, '../scripts/status.js'), dir, '--json'], { encoding: 'utf8' })).tasks[0];
+  assert.equal(st().group, 'done');
+  mfs.writeFileSync(mp.join(dir, '.velox/detect/seen.json'), JSON.stringify({ ids: [], returned: { '7-x': 'a' } }));
+  assert.match(st().next, /sent back by the reviewer/);
+  mfs.writeFileSync(mp.join(t, 'review-1.md'), 'Status: waiting for approval\n'); assert.equal(st().group, 'waiting');
+  mfs.writeFileSync(mp.join(t, 'review-1.md'), 'Status: approved\n'); assert.match(st().next, /finish review round 1/);
+  const old = new Date(Date.now() - 60000); mfs.utimesSync(mp.join(dir, '.velox/detect/seen.json'), old, old);
+  mfs.writeFileSync(mp.join(t, 'review-1.md'), 'Status: done\n'); assert.equal(st().group, 'done');
+});

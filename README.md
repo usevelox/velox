@@ -41,10 +41,11 @@ Then open Claude Code in your project folder and run `/velox:setup` once. Update
 | `/velox:setup` | Learns the project: its repos, their build/test/lint/run commands, git rules, where tickets come from. Asks only what it cannot find out. Writes `velox.json`. |
 | `/velox:work` | Proposes your next ticket, you pick, and it runs the whole cycle below. |
 | `/velox:study <ticket>` | Starts the cycle on a given ticket: an issue number, a URL, a file, or pasted text. |
+| `/velox:review` | A reviewer sent your work back: lists every comment with what it will do about it, you approve, it fixes on the same pull request and answers each comment. |
 | `/velox:status` | Every task in the project: waiting for you, in progress, done (with PR links). |
 | `/velox:portal teach` | Teaches Velox a ticket portal that has no API, once, by walking through it together in a browser. |
 | `/velox:sign-in` | Signs in to your app on a local or test server with a login kept in the project, after one Allow/Deny question. |
-| `/velox:detect on` | A background check for new tickets every few minutes in working hours. It notifies you and never starts work on its own. |
+| `/velox:detect on` | A background check, every few minutes in working hours, for new tickets and work a reviewer sent back. It notifies you and never starts work on its own. |
 
 Each stage also runs alone: `/velox:clarify`, `/velox:plan`, `/velox:implement`, `/velox:verify`,
 `/velox:ship`, `/velox:report`.
@@ -60,6 +61,10 @@ Each stage also runs alone: `/velox:clarify`, `/velox:plan`, `/velox:implement`,
 | Verify | Runs your repos' own build, lint and tests, starts the app if needed and tries the change in a browser with test accounts. Fixes failures, up to three rounds. | |
 | Ship | Commits once per repo and opens a draft pull request, only as your git policy allows. | **Approve each commit** |
 | Report | A one-page, plain-language report with before / after / how-to-test diagrams, a ready-to-paste ticket comment, and lessons kept for later tasks. | |
+
+When a reviewer sends the work back, **Review** takes it from there: one list of fixes, questions and
+push-backs for you to approve, a new commit on the same pull request, then replies you approve before
+they are posted where each comment was written. What reviewers keep asking for is remembered for later tasks.
 
 Pick a mode per task: **hands-on** (every question and gate), **hybrid** (only big questions and the
 gates) or **auto** (runs through, still stops for anything sensitive).

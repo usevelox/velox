@@ -12,6 +12,13 @@ argument-hint: "[#issue number, issue URL or ticket text to skip selection]"
 - An argument, if given, is the ticket: skip Select and go to Study with it.
 
 ## Select (stage 2)
+- **Work that was sent back comes first.** Run
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/reviews-github.js" list` from the project folder (any ticket
+  source), and for a portal take the *returned* tickets of its list. Put them at the top of the
+  question, the oldest first and recommended: label "Sent back: <short title>", description who
+  commented and how many comments. If the developer picks one, do not ask the mode: read and follow
+  `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md` for it instead of Study. A `problems` entry is one
+  line to the developer, never a reason to stop.
 - **`tickets.source` is `github`**: run
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/tickets-github.js" list --limit 4` from the project folder.
   It returns the open issues matching `tickets.filter` (by default: assigned to the user), best

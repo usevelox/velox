@@ -21,6 +21,8 @@ Velox is the developer's own tool. What teammates see must read as the developer
     reviewers are never set.
   - `status`: as `link`, plus one comment when the pull request opens: its link and how to test,
     in the developer's voice.
+- In a review round, replies to the reviewer's comments go where each comment was written, after the
+  developer approved the exact texts. With `none`, ticket replies are given to paste.
 - If the developer stops a task before any code is written, Velox asks once whether to move the
   ticket back to the status it had before.
 - Velox's own working files (`.velox/`) never enter git: Setup adds `.velox/` to the repo's

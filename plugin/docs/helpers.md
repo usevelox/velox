@@ -12,11 +12,11 @@ starts small (about 7k tokens against the main conversation's tens of thousands)
 
 | Helper | Does | Model | Starts at effort |
 |---|---|---|---|
-| `velox:reader` | Reads the code a ticket touches, writes `code-map.md` | Opus | medium |
-| `velox:builder` | Writes the planned code; fixes what the checks report | Opus | medium |
+| `velox:reader` | Reads the code a ticket touches, writes `code-map.md`; checks review comments against the code | Opus | medium |
+| `velox:builder` | Writes the planned code; fixes what the checks report and what a reviewer asked for | Opus | medium |
 | `velox:runner` | Runs build, lint and test; answers with the failures only | Opus | low |
 | `velox:browser` | Reads the portal; tries the change in the running app | Opus | low |
-| `velox:writer` | Writes the feature report, its index row and the lessons | Opus | low |
+| `velox:writer` | Writes the feature report, its index row and the lessons; adds review rounds | Opus | low |
 
 Effort is how much the model thinks before it answers; it does not change the model.
 

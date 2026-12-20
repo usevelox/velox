@@ -5,16 +5,19 @@ argument-hint: "on | off | status | now"
 disable-model-invocation: true
 ---
 
-# /velox:detect — notice new tickets by themselves
+# /velox:detect — notice new tickets, and work that was sent back, by themselves
 
 Detection only **notices and notifies**. It never starts work, never changes a ticket, and never
-reads anything but the ticket list. The developer starts the work with `/velox:work <ticket>`.
+reads anything but the ticket list and the review comments on its own tasks' pull requests. The
+developer starts the work with `/velox:work <ticket>`, or `/velox:review <task>` for sent-back work.
 
 ## Inputs
 - `velox.json` via `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-config.js"`: `tickets.source` and
   `detection` (`options`, `schedule.every` minutes, `schedule.days`, `schedule.from`/`to`,
   `schedule.model` for portal checks).
-- `tickets.source` must be `github` or `browser`. With `manual` there is nothing to watch: say so.
+- Every source: the GitHub pull requests of this project's tasks are watched for new review comments.
+  New tickets need `tickets.source` `github` or `browser`; with `manual`, say that only sent-back
+  work is watched.
   With `browser`, the portal recipe must exist (`/velox:portal teach` first).
 
 ## on

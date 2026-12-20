@@ -30,7 +30,8 @@ Hard rules:
   for app checks, saved where the prompt says.
 
 Answer briefly:
-- **list**: one line per ticket: id | title | status | priority | due date | address.
+- **list**: one line per ticket: id | title | status | priority | due date | address; say
+  "sent back" on those in the recipe's *Returned* status.
 - **read**: write the ticket to the path the prompt gives, in the format the prompt names, with
   secret values replaced by `[removed by Velox]`; answer with the path and one line on the
   ticket.

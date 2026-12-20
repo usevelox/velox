@@ -25,4 +25,10 @@ function newTickets(tickets, seenIds, taskFolders) {
   });
 }
 
-module.exports = { inHours, newTickets, DAYS };
+// Work a reviewer sent back that the developer was not told about yet. current: [{ id, latest }];
+// known: { id: latest } from the last check. A newer comment, or a second return, is news again.
+function newReturned(current, known = {}) {
+  return current.filter(r => known[r.id] !== r.latest);
+}
+
+module.exports = { inHours, newTickets, newReturned, DAYS };

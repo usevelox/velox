@@ -16,6 +16,7 @@ no secrets in the plugin. See `docs/development.md` at the repository root for t
 - `skills/implement` — `/velox:implement` codes the approved plan on a local feature branch, uncommitted, then runs Verify.
 - `skills/verify` — `/velox:verify` runs each repo's build/lint/test verbs and fixes what the change broke (three rounds at most).
 - `skills/ship` — `/velox:ship` commits once per repo (approved), pushes, opens a draft PR on GitHub, links multi-repo PRs.
+- `skills/review` — `/velox:review` answers a reviewer: one approved list, fixes as a new commit on the same PR, approved replies where each comment was written (`scripts/reviews-github.js`, `lib/reviews.js`).
 - `skills/report` — `/velox:report` writes the one-page feature report with Mermaid diagrams and the index, and keeps project lessons in `.velox/notes.md`.
 - `skills/sign-in` — `/velox:sign-in` signs in to the developer's own test app with a login from the project, after one Allow/Deny question (`scripts/sign-in.js`, `lib/logins.js`, `lib/signin-page.js`, `docs/test-accounts.md`).
 - `docs/task-files.md` — the task folder: `ticket.md`, `study.md`, `decisions.md`, `plan.md`, `log.md`.

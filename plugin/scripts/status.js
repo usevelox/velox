@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { findProject, ConfigError } = require('../lib/config');
+const { round } = require('../lib/reviews');
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');
@@ -17,6 +18,15 @@ if (!found) { console.error(`No velox.json found at or above ${start}. Run /velo
 
 const read = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
 const NEXT = { Study: 'Clarify', Clarify: 'Plan', Plan: 'Implement', Implement: 'Verify', Verify: 'Ship', Ship: 'Report', Report: null };
+
+// Sent back, as the last background check saw it (empty when checks are off).
+let sentBack = {}, checkedAt = 0;
+try {
+  const f = path.join(found.dir, '.velox', 'detect', 'seen.json');
+  sentBack = JSON.parse(read(f) || '{}').returned || {}; checkedAt = fs.statSync(f).mtimeMs;
+} catch { /* none */ }
+// A round finished after that check already answered it.
+const answeredSince = (dir, n) => { try { return fs.statSync(path.join(dir, `review-${n}.md`)).mtimeMs > checkedAt; } catch { return false; } };
 
 function taskState(dir, name) {
   const log = read(path.join(dir, 'log.md'));
@@ -41,13 +51,19 @@ function taskState(dir, name) {
   const writer = decisions.split(/^## Waiting for the writer\s*$/m)[1];
   const writerCount = writer ? (writer.split(/^## /m)[0].match(/^\s*\d+\./gm) || []).length : 0;
 
-  if (/^- Task complete\.?\s*$/m.test(log)) { t.group = 'done'; t.next = prs.length ? `PR: ${prs.join(', ')}` : 'complete'; }
+  // A review round that is not finished puts a complete task back on the table.
+  const reviewRound = round(fs.readdirSync(dir), f => read(path.join(dir, f)));
+  const inReview = !!reviewRound.status;
+  if (inReview && /^waiting/i.test(reviewRound.status)) { t.group = 'waiting'; t.next = `approve the review list (/velox:review ${name})`; }
+  else if (!inReview && sentBack[name] && !answeredSince(dir, reviewRound.number - 1)) { t.group = 'waiting'; t.next = `sent back by the reviewer (/velox:review ${name})`; }
+  else if (!inReview && /^- Task complete\.?\s*$/m.test(log)) { t.group = 'done'; t.next = prs.length ? `PR: ${prs.join(', ')}` : 'complete'; }
   else if (writerCount && !planStatus) { t.group = 'waiting'; t.next = `waiting for the ticket writer's reply (${writerCount} question${writerCount > 1 ? 's' : ''}): paste it, or say "go on without it" (Clarify)`; }
   else if (openCount && !planStatus) { t.group = 'waiting'; t.next = `answer ${openCount} question${openCount > 1 ? 's' : ''} (Clarify)`; }
   else if (/^waiting/i.test(planStatus)) { t.group = 'waiting'; t.next = 'approve the plan (Plan)'; }
   else if (/^stopped/i.test(planStatus)) { t.group = 'waiting'; t.next = 'plan stopped: decide whether to continue'; }
   else if (last && last.stage === 'Verify' && !/^done/i.test(last.state)) { t.group = 'waiting'; t.next = `checks ${/not verified/i.test(last.state) ? 'not verified' : 'failing'}: fix, or say "ship anyway" (Verify)`; }
   else if (last && /stopped|waiting/i.test(last.state)) { t.group = 'waiting'; t.next = `${last.stage} ${last.state}`; }
+  else if (inReview) { t.next = `next: finish review round ${reviewRound.number} (/velox:review ${name})`; }
   else if (last) { t.next = NEXT[last.stage] ? `next: ${NEXT[last.stage]}` : 'next: finish Report'; }
   else { t.next = 'next: Study'; }
   return t;
